@@ -6,7 +6,9 @@ use crate::fishing::{map_event, FishingController, FishingSink};
 use crate::game::observations::{local::LocalObservations, Fact, Kind};
 use crate::game::{GameState, SurfaceObservation};
 use crate::input::{Action, InputEngine};
-use crate::pixelbus::{PixelBusEvent, QuickslotState, ResourceSet, UltimateTelemetry};
+use crate::pixelbus::{
+    PixelBusEvent, PixelSampleReport, QuickslotState, ResourceSet, UltimateTelemetry,
+};
 use crate::potion::{AutoPotionController, PotionReadings};
 use crate::weave::WeaveEngine;
 
@@ -249,6 +251,43 @@ impl ReaderPipeline {
         Self {
             local: LocalObservations::new(heartbeat_timeout_ms),
             features: Registry::new(input.fishing_gates()),
+        }
+    }
+
+    /// Deliver a capture after the pre-lock safety pass. Unchanged gates have
+    /// no change event but are fresh at the fishing edge. Other readings in
+    /// the final snapshot may still be ahead of that edge.
+    #[allow(clippy::too_many_arguments)]
+    pub fn route_report(
+        &mut self,
+        report: PixelSampleReport,
+        game: &GameState,
+        weave: &mut WeaveEngine,
+        fishing: &mut FishingController,
+        potion: &mut AutoPotionController,
+        input: &InputEngine,
+        now_ms: u64,
+        sink: &mut dyn FishingSink,
+    ) {
+        use PixelBusEvent::{BiteDetected, FishingStarted, FishingStopped, Life};
+        let mut events = report.events.into_iter();
+        let mut refreshed = false;
+        while let Some(event) = events.next() {
+            if matches!(event, FishingStarted | BiteDetected | FishingStopped) {
+                if let Some(readings) = &report.readings {
+                    let defer_life = events.as_slice().iter().any(|e| matches!(e, Life(_)));
+                    self.local.refresh_gates(readings, defer_life);
+                    refreshed = true;
+                }
+            }
+            self.route(event, game, weave, fishing, potion, input, now_ms, sink);
+        }
+        if let Some(readings) = report.readings {
+            if refreshed {
+                self.local.refresh_payload(readings);
+            } else {
+                self.local.refresh(readings);
+            }
         }
     }
 

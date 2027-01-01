@@ -232,3 +232,101 @@ fn configuration_invalidations_withdraw_facts_without_synthesizing_edges() {
         Fact::Fishing(FishingSignal::Waiting)
     );
 }
+
+#[test]
+fn a_cast_after_a_sampling_gap_sees_only_the_current_preceding_facts() {
+    use eso_weave::app::routing::{route_reader_safety_gate, ReaderPipeline};
+    use eso_weave::automation::{Automation, Descriptor, Request, Trigger, View};
+    use eso_weave::fishing::{FishingConfig, FishingController, MockFishingSink};
+    use eso_weave::game::GameState;
+    use eso_weave::input::{BindingTable, InputEngine};
+    use eso_weave::potion::{AutoPotionConfig, AutoPotionController};
+    use eso_weave::weave::{WeaveConfig, WeaveEngine};
+    use std::sync::mpsc::{channel, Sender};
+
+    struct CastProbe(Sender<u64>);
+    impl Automation for CastProbe {
+        fn descriptor(&self) -> Descriptor {
+            Descriptor {
+                id: "cast-before-latency",
+                required: &[
+                    Kind::Life,
+                    Kind::World,
+                    Kind::Dodge,
+                    Kind::Travel,
+                    Kind::Menu,
+                ],
+                optional: &[Kind::Latency],
+                events: &[Pulse::FishingStarted],
+                timer: false,
+            }
+        }
+        fn decide(&mut self, view: View<'_>, _: Trigger) -> Option<Request> {
+            for &kind in self.descriptor().required {
+                assert_eq!(view.get(kind).unwrap().stamp.observed_ms, view.now_ms);
+            }
+            // Latency follows the fishing edge, even when the same frame decoded it.
+            if view.now_ms == 102 {
+                assert!(view.get(Kind::Latency).is_none());
+            }
+            self.0.send(view.now_ms).unwrap();
+            None
+        }
+        fn reset(&mut self) {}
+    }
+
+    let (input, _rx) = InputEngine::new(BindingTable::default(), 4);
+    input.set_game_active(true);
+    input.set_focused(true);
+    let mut pipeline = ReaderPipeline::new(100, &input);
+    pipeline
+        .local
+        .processes(process(Presence::Present, FocusObservation::Focused), 0);
+    let (tx, rx) = channel();
+    assert!(pipeline.features.register(CastProbe(tx), true));
+    let mut reader = PixelBusReader::new(ReaderConfig::default());
+    let game = GameState::default();
+    let mut weave = WeaveEngine::new(WeaveConfig::default());
+    let mut fishing = FishingController::new(FishingConfig::default());
+    let mut potion = AutoPotionController::new(AutoPotionConfig::default());
+    let mut sink = MockFishingSink::new();
+    let cast = BlockSamples {
+        world: Some(Rgb::new(0xE0, 0xCC, 0x1F)),
+        roll_dodge: Some(Rgb::new(0x80, 0xF9, 0x7F)),
+        travel: Some(Rgb::new(0x80, 0x13, 0x7F)),
+        ..waiting()
+    };
+    let idle = BlockSamples {
+        fishing: None,
+        ..cast
+    };
+    let dead = BlockSamples {
+        life: Some(Rgb::new(0x80, 0x89, 0x7F)),
+        ..idle
+    };
+    let mut capture = |blocks, now| {
+        let report = reader.observe_report(blocks, now);
+        for &event in &report.events {
+            route_reader_safety_gate(event, &input);
+        }
+        pipeline.route_report(
+            report,
+            &game,
+            &mut weave,
+            &mut fishing,
+            &mut potion,
+            &input,
+            now,
+            &mut sink,
+        );
+    };
+    capture(idle, 1);
+    capture(cast, 102);
+    capture(cast, 103);
+    assert_eq!(rx.try_iter().collect::<Vec<_>>(), [102]);
+    capture(dead, 104);
+    capture(cast, 105); // Alive is deliberately last in the recovery frame.
+    assert!(rx.try_recv().is_err());
+    capture(cast, 106);
+    assert_eq!(rx.try_iter().collect::<Vec<_>>(), [106]);
+}

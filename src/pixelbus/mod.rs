@@ -828,8 +828,8 @@ pub enum PixelBusEvent {
     Travel(TravelState),
 }
 
-/// One capture. Route the events in order, including the delayed Alive event
-/// on recovery, before using the final readings to refresh unchanged facts.
+/// One capture. Route events in order and refresh unchanged facts at their
+/// decode boundary. In particular, keep a delayed Alive last on recovery.
 #[derive(Debug, PartialEq, Eq)]
 pub struct PixelSampleReport {
     /// Existing ordered change notifications, heartbeats and one-time edges.

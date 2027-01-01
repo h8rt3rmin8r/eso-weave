@@ -444,21 +444,16 @@ fn main() {
                 let mut weave = weave.lock().unwrap();
                 let mut fishing = fishing.lock().unwrap();
                 let mut potion = potion.lock().unwrap();
-                for event in report.events {
-                    pipeline.route(
-                        event,
-                        &game,
-                        &mut weave,
-                        &mut fishing,
-                        &mut potion,
-                        &input,
-                        now,
-                        &mut sink,
-                    );
-                }
-                if let Some(readings) = report.readings {
-                    pipeline.local.refresh(readings);
-                }
+                pipeline.route_report(
+                    report,
+                    &game,
+                    &mut weave,
+                    &mut fishing,
+                    &mut potion,
+                    &input,
+                    now,
+                    &mut sink,
+                );
                 // Do not grant evidence extra lifetime for time spent sampling
                 // or waiting for the controller locks.
                 let now = origin.elapsed().as_millis() as u64;

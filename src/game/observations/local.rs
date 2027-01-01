@@ -142,9 +142,38 @@ impl LocalObservations {
         self.publish(Source::Beacon, Update::Event(pulse), now_ms)
     }
 
-    /// Refresh a decoded sample after all its events have been consumed. Missing
-    /// optional blocks withdraw their readings even when no change event fired.
+    /// Refresh the facts decoded before B1. A delayed recovery must remain
+    /// invisible until the reader's explicit Life event at the end of the sample.
+    pub(crate) fn refresh_gates(&mut self, readings: &PixelReadings, defer_life: bool) {
+        let now = readings.observed_at_ms;
+        if !self.active || now < self.beacon_since_ms {
+            return;
+        }
+        self.beacon_since_ms = now;
+        if !defer_life {
+            self.publish(Source::Beacon, Update::Fact(Fact::Life(readings.life)), now);
+        }
+        for update in [
+            Update::Fact(Fact::World(readings.world)),
+            Update::Fact(Fact::Dodge(readings.roll_dodge)),
+            Update::Fact(Fact::Travel(readings.travel)),
+            readings.menu.map_or(Update::Invalidate(Kind::Menu), |v| {
+                Update::Fact(Fact::Menu(v))
+            }),
+        ] {
+            self.publish(Source::Beacon, update, now);
+        }
+    }
+
+    /// Refresh a complete sample when no event consumer needs intermediate views.
     pub fn refresh(&mut self, readings: PixelReadings) {
+        self.refresh_gates(&readings, false);
+        self.refresh_payload(readings);
+    }
+
+    /// Remaining blocks follow the fishing edge. A missing value withdraws
+    /// evidence even if the change detector retained its previous reading.
+    pub(crate) fn refresh_payload(&mut self, readings: PixelReadings) {
         let now = readings.observed_at_ms;
         if !self.active || now < self.beacon_since_ms {
             return;
@@ -153,11 +182,6 @@ impl LocalObservations {
         let optional =
             |kind, value: Option<Fact>| value.map_or(Update::Invalidate(kind), Update::Fact);
         for update in [
-            Update::Fact(Fact::Life(readings.life)),
-            Update::Fact(Fact::World(readings.world)),
-            Update::Fact(Fact::Dodge(readings.roll_dodge)),
-            Update::Fact(Fact::Travel(readings.travel)),
-            optional(Kind::Menu, readings.menu.map(Fact::Menu)),
             Update::Fact(Fact::Fishing(readings.fishing)),
             optional(Kind::Latency, readings.latency.map(Fact::Latency)),
             optional(Kind::Weapon, readings.weapon.map(Fact::Weapon)),

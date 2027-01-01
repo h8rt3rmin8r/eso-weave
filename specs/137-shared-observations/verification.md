@@ -57,3 +57,19 @@ The constitution check still passes. No new input thread, producer connection,
 persistent state or release changes. Hosted CI, Linux execution, installed
 qualification and live gameplay were outside this local run. #346, #347,
 #349, #350 and #351 remain separate.
+
+## PR #352 correction on 2027-01-01
+
+The [automatic review](https://github.com/h8rt3rmin8r/eso-weave/pull/352#discussion_r5115011746)
+identified a gap in event delivery. With a 100 ms lifetime and samples at
+1 and 102 ms, a cast observer requiring unchanged gate facts received zero
+events. The worker now refreshes those facts before the fishing edge. The
+regression test receives the cast once at 102 ms, sees no later latency value
+and waits until the next valid sample after death recovery.
+
+Formatting and strict Clippy passed locally. Windows aborted a loopback read
+in the unchanged local service test during the first full run (10053).
+All 19 local service tests then passed, followed by all 1,250 tests across
+58 result groups in the unmodified full locked suite. No tests were ignored,
+filtered or weakened. The earlier local optimized build applies to the initial
+commit. Hosted checks for the correction are tracked on the PR.
