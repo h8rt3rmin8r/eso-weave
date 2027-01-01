@@ -1803,13 +1803,13 @@
     },
     {
       "id": "062",
-      "completion": "In Progress",
-      "lifecycle": "Active",
-      "destination": "docs/project/build-plans/plan-062.md",
+      "completion": "Complete",
+      "lifecycle": "Archived",
+      "destination": "docs/archive/build-plans/plan-062.md",
       "specs": [
         "specs/137-shared-observations"
       ],
-      "evidence": "The owner selected S137 on 2026-12-31 for issue #344, shared observations in #345 and built-in automations in #348 under epic #343."
+      "evidence": "The owner selected S137 on 2026-12-31 and merged PR #352 on 2027-01-01 at ef48116570ee57d4e23e13bd363f24f2c8be6b05. The merged tree matches final head e69ec4837cafa4dc1fbb42af9d13bb6371cc5889. Issues #344, #345 and #348 are closed and Done under open epic #343."
     }
   ],
   "safetyCrosswalk": [

@@ -73,6 +73,7 @@ in [`docs/project/build-plans`](../../project/build-plans/README.md).
 | [059](plan-059.md) | Complete, Archived | [S133](../../../specs/133-ui-maintenance-regressions/spec.md) UI and maintenance fixes for #306-#310, owner-squash-merged in [PR #311](https://github.com/h8rt3rmin8r/eso-weave/pull/311) on 2026-10-16 at be1a054; #312 records documentary closeout |
 | [060](plan-060.md) | Complete, Archived | [S134](../../../specs/134-v0191-release/spec.md) v0.19.1 candidate #315, owner-merged in [PR #316](https://github.com/h8rt3rmin8r/eso-weave/pull/316) on 2026-10-17 at 6a3c952; separately authorized v0.19.1 published at 06:25:02 UTC, passed its five-asset audit and completed #314; #317 records documentary closeout |
 | [061](plan-061.md) | Complete, Archived | [S135](../../../specs/135-governance-status-cleanup/spec.md) governance/lifecycle consistency for #319, owner-merged in [PR #320](https://github.com/h8rt3rmin8r/eso-weave/pull/320) on 2026-10-17 at e354281; #321 records documentary closeout |
+| [062](plan-062.md) | Complete, Archived | [S137](../../../specs/137-shared-observations/spec.md) shared observations and built-in automations for #344, #345 and #348 under #343, merged in [PR #352](https://github.com/h8rt3rmin8r/eso-weave/pull/352) on 2027-01-01 at ef48116 |
 
 Later corrections do not make an earlier plan active again. The plans remain here
 to preserve chronology, decisions, and traceability to their spec packages.

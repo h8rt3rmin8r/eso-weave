@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   5.2.0 (#344). Opt-in decoded observations can inform Weave. Only existing
   controllers own game input. Resolve equivalent facts separately and keep
   one-time events ordered so a change of source cannot repeat an action.
+- 2027-01-01: Archived Plan062 after the owner merged S137 in PR #352.
+  Epic #343 remains open for the optional connection and its consumers.
 
 ## [0.19.2] - 2026-11-20
 
