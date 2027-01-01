@@ -1,6 +1,6 @@
 # S139 implementation plan
 
-2027-01-01. [Spec](spec.md), [Plan064](../../docs/project/build-plans/plan-064.md).
+2027-01-01. [Spec](spec.md), [Plan064](../../docs/archive/build-plans/plan-064.md).
 Deliver #349 before documenting its behavior in #350. Keep #351 separate.
 
 ## Technical context

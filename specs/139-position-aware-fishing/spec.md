@@ -1,6 +1,8 @@
 # Position-aware fishing
 
-S139, Plan064, 2027-01-01. Branch `139-position-aware-fishing`.
+S139, [Plan064](../../docs/archive/build-plans/plan-064.md), 2027-01-01.
+Completed in [PR #359](https://github.com/h8rt3rmin8r/eso-weave/pull/359)
+at `b858a8c`. See [verification](verification.md) for delivery evidence.
 [Departure](https://github.com/h8rt3rmin8r/eso-weave/issues/349) and
 [guidance](https://github.com/h8rt3rmin8r/eso-weave/issues/350) under
 [epic 343](https://github.com/h8rt3rmin8r/eso-weave/issues/343).

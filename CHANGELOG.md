@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On 2027-01-01 S139 added a cancellation-only rule for the lifetime of a
   fishing request. A timer alone cannot cover an immediate cast or focus
   recovery. The initial distance and duration are provisional pending #351.
+- On 2027-01-01 the owner merged S139 in PR #359. Archived Plan064.
+  Installed and live verification remains in #351 under epic #343.
 
 ## [0.19.2] - 2026-11-20
 
