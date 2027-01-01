@@ -1,6 +1,8 @@
 # S138 - Optional Fragcap subscription
 
-Selected 2027-01-01 under [Plan063](../../docs/project/build-plans/plan-063.md).
+Selected 2027-01-01 under [Plan063](../../docs/archive/build-plans/plan-063.md).
+Completed in [PR #355](https://github.com/h8rt3rmin8r/eso-weave/pull/355) on
+2027-01-01 at `5ca133f`. See [verification](verification.md) for delivery evidence.
 See [ADR 0003](../../docs/project/architecture-decisions/0003-fragcap-observations.md)
 and [action authorization](../../docs/src/concepts/action-authorization.md).
 

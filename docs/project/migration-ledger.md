@@ -50,8 +50,9 @@ manifest, so changing a count cannot hide an omission or substitution.
   [PR #352](https://github.com/h8rt3rmin8r/eso-weave/pull/352) on 2027-01-01
   at `ef48116`. Issues #344, #345 and #348 are closed and Done under open epic #343.
   [PR #354](https://github.com/h8rt3rmin8r/eso-weave/pull/354) archived Plan062.
-  [Plan063](build-plans/plan-063.md) is active for S138 (#346 and #347),
-  selected on 2027-01-01 under the same epic.
+  [Plan063](../archive/build-plans/plan-063.md) completed S138 in
+  [PR #355](https://github.com/h8rt3rmin8r/eso-weave/pull/355) on 2027-01-01
+  at `5ca133f`. Issues #346 and #347 are closed and Done under open epic #343.
   Independent release verification does not reactivate a completed plan. The
   policy requires the matching plan file and index row for
   every state and rejects simultaneous current and archive copies.
