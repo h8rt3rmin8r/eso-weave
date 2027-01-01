@@ -87,6 +87,26 @@ These seams make negative properties reviewable:
 | Fishing suspension | `FishingController::set_suspended` | [S060](https://github.com/h8rt3rmin8r/eso-weave/blob/main/specs/060-safety-boundaries/spec.md) proves initial-cast refusal and cancellation of pending reel and recast work in the [Fishing tests](https://github.com/h8rt3rmin8r/eso-weave/blob/main/tests/fishing.rs) |
 | Protocol compatibility | `decode_layout_header` | `recognized_header_corruption_never_falls_back_to_legacy` |
 
+### Testing position-aware fishing
+
+Run `cargo test --locked --lib departure` to replay synthetic v2 messages
+through the subscription decoder, bounded queue, reader and Fishing
+controller. The fixture in `src/fragcap/tests/fishing.rs` controls capture,
+receipt and worker times. It also decodes a PixelBeacon cast from color
+samples. The mock sink records Interact times without operating the game.
+
+Compare those times with the feed off, unavailable, stale, interrupted and
+restored. The fallback trace expects 20, 550, 1050 and 1750 ms for its
+chosen cast, reel, recast and retry schedule. Change the position at a
+deadline and verify that confirmed departure prevents the next automatic
+cast. Include a return within one batch, a repeated waiting signal and a
+world change. Run `cargo test --locked --test fishing` for the standalone
+controller and the full locked suite on both desktop targets.
+
+Record synthetic delivery separately from platform results. The
+[released-build checklist](../features/fishing.md#checking-a-released-build)
+covers installed producer versions, motion and physical input timing.
+
 ## Platform coverage
 
 Continuous integration runs strict Clippy and the locked test suite on Windows

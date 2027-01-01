@@ -1043,6 +1043,7 @@ fn stop_reason(value: StopReason) -> &'static str {
         StopReason::WorldUnavailable => "world_unavailable",
         StopReason::TravelPending => "travel_pending",
         StopReason::SettingsChanged => "settings_changed",
+        StopReason::LeftFishingSpot => "left_fishing_spot",
         StopReason::InteractUnavailable => "interact_unavailable",
     }
 }

@@ -293,6 +293,11 @@ impl Feed {
             t.ms.checked_sub(age)
                 .filter(|_| age <= POSITION_AGE_MS)
                 .ok_or(STALE)?;
+        // A wall clock adjustment can make increasing capture timestamps
+        // regress on the worker clock. Never silently skip an intervening fix.
+        if self.last_valid_ms.is_some_and(|last| observed_ms < last) {
+            return Err(CLOCK);
+        }
         let declaration_until_ms = health.until_ms.ok_or(STALE)?;
         let value = SelfPosition::new(
             [p.x, p.y, p.z],
@@ -303,6 +308,7 @@ impl Feed {
         .ok_or(STALE)?;
         let evidence = PositionEvidence {
             seq,
+            received_ms: t.ms,
             observed_at_ns: p.observed_at_ns,
             uncertainty_ns,
             time_basis: p.time_basis,

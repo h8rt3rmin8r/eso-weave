@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   After opt-in, Weave finds the producer, shows connection status and accepts
   current self position for built-in features. Fishing behavior is unchanged
   (#346, #347).
+- S139 adds **Stop Recasts on Departure** to Fishing. When enabled with
+  fresh Fragcap position, sustained movement away from the original spot
+  ends Fishing. Missing position before confirmation keeps normal PixelBeacon
+  timing. The manual covers setup, recovery and developer extensions (#349, #350).
 
 ### Fixed
 
@@ -36,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On 2027-01-01 the owner merged S138 in PR #355. Archived Plan063.
   Epic #343 remains open for position-aware fishing, documentation and
   released-component verification.
+- On 2027-01-01 S139 added a cancellation-only rule for the lifetime of a
+  fishing request. A timer alone cannot cover an immediate cast or focus
+  recovery. The initial distance and duration are provisional pending #351.
 
 ## [0.19.2] - 2026-11-20
 

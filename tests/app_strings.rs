@@ -48,7 +48,7 @@ fn every_tooltip_and_help_string_is_non_empty() {
 
 #[test]
 fn settings_labels_and_help_are_present() {
-    assert_eq!(strings::ALL_SETTINGS.len(), 30);
+    assert_eq!(strings::ALL_SETTINGS.len(), 31);
     assert_eq!(
         strings::ALL_SETTINGS
             .iter()
@@ -61,6 +61,17 @@ fn settings_labels_and_help_are_present() {
         assert!(!setting.label.contains('_'));
         assert!(!setting.help.trim().is_empty());
     }
+}
+
+#[test]
+fn fishing_help_explains_cast_confirmation_and_optional_position() {
+    assert!(strings::SET_ARM_TIMEOUT.help.contains("cast confirmation"));
+    let departure = strings::ALL_SETTINGS
+        .iter()
+        .find(|s| s.label == "Stop Recasts on Departure")
+        .expect("the Fishing option must be listed");
+    assert!(departure.help.contains("Connect to Fragcap"));
+    assert!(departure.help.contains("can still recast"));
 }
 
 #[test]

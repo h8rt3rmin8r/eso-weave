@@ -18,9 +18,10 @@ This deterministic screenshot uses synthetic observations and temporary addon
 files. It does not show an installed game session.
 
 Open **Settings** from the File menu and confirm the theme and platform-specific
-options are usable. Changes are saved automatically. All Fishing controls and
-the Pixel Bus tolerance and sampling intervals apply live. Only Pixel Bus Block
-Size takes effect at the next natural addon load and desktop reader start; see
+options are usable. Changes are saved automatically. Set Fishing preferences
+before starting a session. Changing them stops the current request. Pixel Bus
+tolerance and sampling intervals apply live. Pixel Bus Block Size takes
+effect at the next natural addon load and desktop reader start. See
 [Settings application timing](../reference/settings.md#application-timing).
 
 ## 2. Confirm ESO discovery
@@ -130,6 +131,10 @@ Start with only one feature:
 - [Configure one weaving slot](../features/weaving.md#configure-one-slot).
 - [Prepare and start Fishing](../features/fishing.md#before-starting).
 - [Configure Auto Potion](../features/auto-potion.md#configure-auto-potion).
+
+On Windows, [connect to Fragcap](../reference/settings.md#fragcap) if you
+want Fishing to stop when you move away. Standard Fishing needs only
+PixelBeacon and the normal game and input checks.
 
 Fishing and Auto Potion requests are remembered across normal restarts. A
 restored request cannot generate input until current runtime and feature-specific

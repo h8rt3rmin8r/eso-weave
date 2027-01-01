@@ -1820,6 +1820,16 @@
         "specs/138-fragcap-ingestion"
       ],
       "evidence": "The owner selected S138 after PR #354 and merged PR #355 on 2027-01-01 at 5ca133fae5353d73275aaa4f1123fa61166b6c87. The merged tree matches final head 0991842a1d1a353f8d07e417190b115aba676f34. Issues #346 and #347 are closed and Done under open epic #343."
+    },
+    {
+      "id": "064",
+      "completion": "In Progress",
+      "lifecycle": "Active",
+      "destination": "docs/project/build-plans/plan-064.md",
+      "specs": [
+        "specs/139-position-aware-fishing"
+      ],
+      "evidence": "After merging PR #358 on 2027-01-01 the owner selected S139 for position-aware fishing in issue #349 and integration guidance in issue #350 under epic #343."
     }
   ],
   "safetyCrosswalk": [

@@ -673,6 +673,7 @@ fn config_round_trips_and_defaults() {
     assert!(notices.is_empty());
 
     let custom = FishingConfig {
+        stop_on_departure: true,
         arm_timeout_ms: 4000,
         reel_delay_ms: 150,
         recast_delay_ms: 2500,
@@ -696,6 +697,25 @@ fn invalid_config_values_fall_back_with_notice() {
     assert!(cfg.store().get("interact_key").is_none());
     assert_eq!(notices.len(), 1);
     assert!(notices.iter().all(|n| n.kind == NoticeKind::InvalidValue));
+}
+
+#[test]
+fn departure_requires_explicit_consent_and_keeps_legacy_timings() {
+    for (setting, enabled, warnings) in [
+        (None, false, 0),
+        (Some(serde_json::json!("yes")), false, 1),
+        (Some(serde_json::json!(true)), true, 0),
+    ] {
+        let mut value = serde_json::json!({"arm_timeout_ms":4210});
+        if let Some(setting) = setting {
+            value["stop_on_departure"] = setting;
+        }
+        let mut notices = Vec::new();
+        let config = FishingConfig::load(&value, &mut notices);
+        assert_eq!(config.store()["stop_on_departure"], enabled);
+        assert_eq!(config.arm_timeout_ms, 4210);
+        assert_eq!(notices.len(), warnings);
+    }
 }
 
 // Detector abstraction and adapter.
@@ -1280,6 +1300,7 @@ fn s060_suspension_cancels_armed_waiting_and_recast_arm_timeout_states() {
 
 fn changed_fishing_config() -> FishingConfig {
     FishingConfig {
+        stop_on_departure: false,
         arm_timeout_ms: 7_000,
         reel_delay_ms: 250,
         recast_delay_ms: 2_000,

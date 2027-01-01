@@ -148,9 +148,12 @@ The one Quickslot row composes classification, potion availability, and cooldown
 
 **Casting**, **Fishing (waiting for a bite)**, **Reeling in**, and **Recasting**
 name active controller phases. **Idle** can be a user stop or can include **no
-cast detected**, **signal lost**, **game not active**, **game unfocused**,
-**player unavailable**, **world unavailable**, or **travel pending**. Use the
-[Fishing recovery table](../features/fishing.md#status-meanings).
+cast detected**, **signal lost**, **game not active**, **game not focused**,
+**player unavailable**, **world unavailable**, or **travel pending**.
+**Idle (left fishing spot)** means the optional departure check stopped
+Fishing. To restart, face a fishing hole and press `F2` or use the Fishing
+toggle. See the [Fishing recovery table](../features/fishing.md#status-meanings)
+and [Feed Status](settings.md#fragcap).
 
 ## Auto Potion
 

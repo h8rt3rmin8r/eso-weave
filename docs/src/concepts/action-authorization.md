@@ -76,10 +76,17 @@ invalidates the work that relies on it. A later recovery cannot revive that
 work. Losing optional evidence leaves an otherwise valid base action intact.
 
 The [Fragcap subscription](../development/architecture.md#fragcap-subscription)
-can supply the player's position. No controller uses it to authorize input.
-Connecting, losing the feed or receiving a new position leaves Fishing's
-reel and recast deadlines unchanged. Losing PixelBeacon's heartbeat still
-disables Fishing.
+can supply the player's position. Position cannot authorize input. With
+[Stop Recasts on Departure](../features/fishing.md#stop-recasts-on-departure)
+enabled, confirmed departure ends the current Fishing request and cancels
+pending work. The rule applies before an immediate or scheduled cast, a
+retry or a cast on focus recovery. A temporary menu or focus change cannot
+revive a stopped request.
+
+If position becomes unavailable before departure is confirmed, the controller
+keeps its existing reel, recast and retry deadlines. A recast can still occur
+while the feed is missing. Restoring the feed sends no input. Losing
+PixelBeacon's heartbeat still disables Fishing and clears the request.
 
 ## Authorization paths
 

@@ -1916,6 +1916,14 @@ fn settings_body(
         setting(ui, palette, &strings::SET_RECAST_DELAY, |ui| {
             ui.add(egui::DragValue::new(&mut draft.fishing.recast_delay_ms).range(0..=60_000));
         });
+        setting(ui, palette, &strings::SET_STOP_ON_DEPARTURE, |ui| {
+            widgets::toggle_switch_named(
+                ui,
+                &mut draft.fishing.stop_on_departure,
+                palette,
+                strings::SET_STOP_ON_DEPARTURE.label,
+            );
+        });
         setting(ui, palette, &strings::SET_FISHING_INTERACT_KEY, |ui| {
             ui.monospace(native_binding_text(
                 native_bindings.get(crate::input::NativeAction::Interact),

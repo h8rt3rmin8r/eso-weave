@@ -28,6 +28,12 @@ immediately and follows the normal settings save schedule. Connection status,
 run identifiers, resume cursors and Fragcap credentials stay out of the
 configuration and session files.
 
+The separate [Stop Recasts on Departure](../features/fishing.md#stop-recasts-on-departure)
+preference is `fishing.stop_on_departure`. It defaults to `false`, including
+when an older settings file omits it. The original spot, coordinates and
+movement history stay out of both files. Starting a new Fishing session
+requires a new confirmed cast to mark a spot.
+
 The configuration contains user settings only. Module-owned sections include
 timing, skills, beacon, fishing, potion, latency, pixelbus, and interface options. The typed `data_maintenance` section stores independent `catalog_disabled` and `native_processing_disabled` booleans; missing fields default to false. Availability, active work, cancellation generations and loaded Lua state never enter this file. These two optouts persist directly rather than waiting for the ordinary settle-write; failed disables still stop the current run and failed enables do not claim durable success.
 A bounded `ui.stale_retention_seconds` preference controls display-only HUD

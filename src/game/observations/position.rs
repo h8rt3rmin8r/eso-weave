@@ -14,6 +14,9 @@ pub(crate) const POSITION_AGE_MS: u64 = 1000;
 pub struct SelfPosition {
     xyz: [f64; 3],
     speed: Option<f64>,
+    // First local order with this uninterrupted position identity. Unlike
+    // Reading::since this survives changes to coordinates and speed.
+    pub(crate) chain: u64,
     pub segment: u64,
     pub continuity: &'static str,
 }
@@ -38,6 +41,7 @@ impl SelfPosition {
             .then_some(Self {
                 xyz,
                 speed,
+                chain: 0,
                 segment,
                 continuity,
             })
@@ -55,6 +59,8 @@ impl SelfPosition {
 /// Only available alongside the corresponding current reading. Never logged.
 pub struct PositionEvidence {
     pub seq: u64,
+    /// Worker clock on delivery, distinct from the estimated capture time.
+    pub(crate) received_ms: u64,
     pub observed_at_ns: u64,
     pub time_basis: String,
     pub uncertainty_ns: u64,
@@ -142,6 +148,9 @@ impl Observations {
                 && p.value.segment == sample.value.segment
                 && p.evidence.connection == sample.evidence.connection
                 && p.evidence.feed == sample.evidence.feed
+                && p.evidence.catalog_sha256 == sample.evidence.catalog_sha256
+                && p.evidence.catalog_revision == sample.evidence.catalog_revision
+                && p.evidence.definition_code == sample.evidence.definition_code
                 && p.evidence.definition_id == sample.evidence.definition_id
                 && p.evidence.definition_revision == sample.evidence.definition_revision
                 && p.evidence.observed_at_ns < sample.evidence.observed_at_ns
@@ -150,7 +159,11 @@ impl Observations {
                     .get(&Kind::Position)
                     .is_some_and(|r| r.stamp.session.player == Some(player))
         });
-        if prior.is_none() || sample.value.continuity != "continuous" {
+        let order = stream.cursor.unwrap_or_default() + 1;
+        if let Some(p) = prior.filter(|_| sample.value.continuity == "continuous") {
+            sample.value.chain = p.value.chain;
+        } else {
+            sample.value.chain = order;
             sample.value.speed = None;
             stream.current.remove(&Kind::Position);
         }
@@ -161,7 +174,7 @@ impl Observations {
                 player: Some(player),
             },
             run: sample.run,
-            order: stream.cursor.unwrap_or_default() + 1,
+            order,
             observed_ms: sample.observed_ms,
             confidence: 100,
         };

@@ -2,7 +2,7 @@
 
 use crate::app::UiIntent;
 use crate::automation::Registry;
-use crate::fishing::{map_event, FishingController, FishingSink};
+use crate::fishing::{map_event, FishingController, FishingSink, FishingState};
 use crate::game::observations::{local::LocalObservations, Fact, Kind};
 use crate::game::{GameState, SurfaceObservation};
 use crate::input::{Action, InputEngine};
@@ -244,6 +244,7 @@ pub fn route_reader_observation(
 pub struct ReaderPipeline {
     pub local: LocalObservations,
     pub features: Registry,
+    position_clock_ms: u64,
 }
 
 impl ReaderPipeline {
@@ -251,7 +252,64 @@ impl ReaderPipeline {
         Self {
             local: LocalObservations::new(heartbeat_timeout_ms),
             features: Registry::new(input.fishing_gates()),
+            position_clock_ms: 0,
         }
+    }
+
+    /// Inspect every measurement, including returns to the original spot
+    /// within a single queue drain. Silence alone cannot advance the rule.
+    pub fn drain_positions(
+        &mut self,
+        control: &crate::fragcap::Control,
+        fishing: &mut FishingController,
+        now_ms: u64,
+    ) {
+        self.drain_through(control, fishing, now_ms, now_ms);
+    }
+
+    /// Do not attribute queued measurements to a world this capture revokes.
+    /// A confirmation needs the last position available at capture time.
+    /// Drain any later arrivals before the next controller tick.
+    pub fn drain_before_report(
+        &mut self,
+        control: &crate::fragcap::Control,
+        fishing: &mut FishingController,
+        now_ms: u64,
+        report: &PixelSampleReport,
+    ) {
+        use crate::pixelbus::WorldState;
+        if report.events.iter().any(|event| {
+            matches!(
+                event,
+                PixelBusEvent::SignalLost
+                    | PixelBusEvent::World(WorldState::Unknown | WorldState::Transitioning)
+            )
+        }) || report
+            .readings
+            .as_ref()
+            .is_some_and(|r| r.world != WorldState::Active)
+        {
+            return;
+        }
+        let through = report
+            .readings
+            .as_ref()
+            .filter(|_| report.events.contains(&PixelBusEvent::FishingStarted))
+            .map_or(now_ms, |r| r.observed_at_ms.min(now_ms));
+        self.drain_through(control, fishing, now_ms, through);
+    }
+
+    fn drain_through(
+        &mut self,
+        control: &crate::fragcap::Control,
+        fishing: &mut FishingController,
+        now_ms: u64,
+        through: u64,
+    ) {
+        self.position_clock_ms = now_ms;
+        control.drain_with(&mut self.local, now_ms, through, |facts| {
+            self.features.observe_fishing(facts, fishing, now_ms, false);
+        });
     }
 
     /// Deliver a capture after the pre-lock safety pass. Unchanged gates have
@@ -306,8 +364,24 @@ impl ReaderPipeline {
         sink: &mut dyn FishingSink,
     ) {
         let pulse = self.local.event(event, now_ms);
+        let confirming =
+            matches!(event, PixelBusEvent::FishingStarted) && fishing.awaiting_confirmation(now_ms);
         route_reader_observation(event, game, weave, fishing, potion, input, now_ms, sink);
         if let Some(pulse) = pulse {
+            // Sampling and lock contention can delay a report. Use processing
+            // time for freshness but never anchor a cast to a later delivery.
+            let current_ms = now_ms.max(self.position_clock_ms);
+            if confirming
+                && fishing.state() == FishingState::Waiting
+                && self
+                    .local
+                    .view()
+                    .position_evidence(current_ms)
+                    .is_some_and(|e| e.received_ms <= now_ms)
+            {
+                self.features
+                    .observe_fishing(self.local.view(), fishing, current_ms, true);
+            }
             self.features
                 .event(pulse, self.local.view(), fishing, now_ms);
         }

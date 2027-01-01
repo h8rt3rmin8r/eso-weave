@@ -116,6 +116,7 @@ pub fn fishing_indicator(state: FishingState, reason: Option<StopReason>) -> &'s
             Some(StopReason::WorldUnavailable) => strings::FISHING_IDLE_WORLD_UNAVAILABLE,
             Some(StopReason::TravelPending) => strings::FISHING_IDLE_TRAVEL_PENDING,
             Some(StopReason::SettingsChanged) => strings::FISHING_IDLE_SETTINGS_CHANGED,
+            Some(StopReason::LeftFishingSpot) => strings::FISHING_IDLE_LEFT_SPOT,
             Some(StopReason::InteractUnavailable) => strings::FISHING_IDLE_INTERACT_UNAVAILABLE,
             None | Some(StopReason::UserStop) => strings::FISHING_IDLE,
         },
@@ -217,22 +218,12 @@ pub fn status_line_app(suspended: bool) -> StatusLine {
     }
 }
 
-/// Derives the Fishing line from the controller state and stop reason. An idle
-/// state that stopped on a fault (no cast detected or signal lost) is colored as
-/// a warning so it draws the eye; a clean idle stays muted.
+/// Highlight an automatic stop so the player can see why Fishing went idle.
 pub fn status_line_fishing(state: FishingState, reason: Option<StopReason>) -> StatusLine {
     let role = match state {
         FishingState::Disabled => match reason {
-            Some(StopReason::NoCastDetected)
-            | Some(StopReason::SignalLost)
-            | Some(StopReason::GameInactive)
-            | Some(StopReason::Unfocused)
-            | Some(StopReason::Suspended)
-            | Some(StopReason::PlayerUnavailable)
-            | Some(StopReason::SettingsChanged)
-            | Some(StopReason::InteractUnavailable) => StatusRole::Warning,
-            Some(StopReason::WorldUnavailable | StopReason::TravelPending) => StatusRole::Warning,
             None | Some(StopReason::UserStop) => StatusRole::Muted,
+            Some(_) => StatusRole::Warning,
         },
         _ => StatusRole::Active,
     };

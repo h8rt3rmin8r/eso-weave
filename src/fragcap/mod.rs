@@ -152,15 +152,34 @@ impl Control {
 
     /// Called only by the reader. No file, process or socket work here.
     pub fn drain(&self, local: &mut LocalObservations, now_ms: u64) {
+        self.drain_with(local, now_ms, now_ms, |_| {});
+    }
+
+    pub(crate) fn drain_with(
+        &self,
+        local: &mut LocalObservations,
+        now_ms: u64,
+        through: u64,
+        mut observe: impl FnMut(&crate::game::observations::Observations),
+    ) {
         let (queue, run) = {
             let mut state = self.inbox.lock().unwrap();
             if state.valid.is_none() {
                 return;
             }
-            (std::mem::take(&mut state.queue), state.run)
+            // The worker can be preempted between reading its clock and
+            // taking this lock. Keep later arrivals for the next drain.
+            let ready = state
+                .queue
+                .partition_point(|p| p.evidence.received_ms <= through);
+            let later = state.queue.split_off(ready);
+            (std::mem::replace(&mut state.queue, later), state.run)
         };
         for sample in queue {
             local.position(sample, now_ms);
+            // An intermediate return to the spot can break a departure streak.
+            // Never run controller decisions while holding the inbox lock.
+            observe(local.view());
         }
         let current = local
             .view()

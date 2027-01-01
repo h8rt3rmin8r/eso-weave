@@ -67,6 +67,7 @@ pub const FISHING_IDLE_PLAYER_UNAVAILABLE: &str = "Idle (player unavailable)";
 pub const FISHING_IDLE_WORLD_UNAVAILABLE: &str = "Idle (world unavailable)";
 pub const FISHING_IDLE_TRAVEL_PENDING: &str = "Idle (travel pending)";
 pub const FISHING_IDLE_SETTINGS_CHANGED: &str = "Idle (settings changed)";
+pub const FISHING_IDLE_LEFT_SPOT: &str = "Idle (left fishing spot)";
 pub const FISHING_IDLE_INTERACT_UNAVAILABLE: &str = "Idle (Interact binding unavailable)";
 
 // Status region toggles.
@@ -307,7 +308,7 @@ pub const SET_LATENCY_K: Setting = Setting {
 };
 pub const SET_ARM_TIMEOUT: Setting = Setting {
     label: "Arm Timeout (ms)",
-    help: "How long to wait for a bite before recasting.",
+    help: "How long to wait for cast confirmation from PixelBeacon.",
 };
 pub const SET_REEL_DELAY: Setting = Setting {
     label: "Reel Delay (ms)",
@@ -316,6 +317,10 @@ pub const SET_REEL_DELAY: Setting = Setting {
 pub const SET_RECAST_DELAY: Setting = Setting {
     label: "Recast Delay (ms)",
     help: "Delay before casting the line again after a catch or timeout.",
+};
+pub const SET_STOP_ON_DEPARTURE: Setting = Setting {
+    label: "Stop Recasts on Departure",
+    help: "With Connect to Fragcap on, Fishing stops when fresh position readings confirm you left the spot. Without current readings, Fishing can still recast.",
 };
 pub const SET_FISHING_INTERACT_KEY: Setting = Setting {
     label: "Detected Interact Binding",
@@ -363,7 +368,7 @@ pub const SET_FRAGCAP_ENABLED: Setting = Setting {
 };
 
 /// Every settings option, for coverage and hygiene tests.
-pub const ALL_SETTINGS: [&Setting; 30] = [
+pub const ALL_SETTINGS: [&Setting; 31] = [
     &SET_THEME,
     &SET_ALWAYS_ON_TOP,
     &SET_STALE_RETENTION,
@@ -377,6 +382,7 @@ pub const ALL_SETTINGS: [&Setting; 30] = [
     &SET_ARM_TIMEOUT,
     &SET_REEL_DELAY,
     &SET_RECAST_DELAY,
+    &SET_STOP_ON_DEPARTURE,
     &SET_FISHING_INTERACT_KEY,
     &SET_BEACON_PATH,
     &SET_BEACON_ENV,
@@ -469,6 +475,7 @@ pub fn all_labels() -> Vec<&'static str> {
         FISHING_IDLE_UNFOCUSED,
         FISHING_IDLE_SUSPENDED,
         FISHING_IDLE_SETTINGS_CHANGED,
+        FISHING_IDLE_LEFT_SPOT,
         SUSPEND_LABEL,
         FISHING_TOGGLE_LABEL,
         WEAPON_BAR_TITLE,

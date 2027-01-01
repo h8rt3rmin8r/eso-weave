@@ -111,5 +111,5 @@ artifact before the verification issue closes.
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/138-fragcap-ingestion/plan.md
+at specs/139-position-aware-fishing/plan.md
 <!-- SPECKIT END -->

@@ -108,6 +108,60 @@ fn fragcap_applies_to_the_worker_before_the_settings_flush() {
 }
 
 #[test]
+fn fishing_departure_preference_is_saved_independently_of_the_feed() {
+    let root = tempfile::tempdir().unwrap();
+    let mut model = model_with_beacon_root(root.path());
+    let control = eso_weave::fragcap::Control::default();
+    model.attach_fragcap(control.clone());
+    let mut form = model.settings_form();
+    assert!(!form.fishing.stop_on_departure);
+    model.apply_intent(UiIntent::SetFishing(true));
+    form.fishing.stop_on_departure = true;
+    model.apply_intent(UiIntent::ApplySettings(Box::new(form)));
+    assert!(model.runtime_fishing_config().stop_on_departure);
+    assert_eq!(control.status(), eso_weave::fragcap::Status::Off);
+    assert!(!model.fishing_on());
+    assert_eq!(
+        model.view().fishing_line.state_text,
+        "Idle (settings changed)"
+    );
+
+    model.apply_intent(UiIntent::SetFishing(true));
+    for enabled in [true, false] {
+        let mut form = model.settings_form();
+        form.fragcap_enabled = enabled;
+        model.apply_intent(UiIntent::ApplySettings(Box::new(form)));
+        assert!(model.fishing_on());
+        assert!(model.runtime_fishing_config().stop_on_departure);
+    }
+    assert!(
+        model
+            .maybe_flush(Instant::now() + Duration::from_secs(1))
+            .wrote
+    );
+    let saved = eso_weave::config::load(root.path()).settings;
+    assert_eq!(saved.fishing["stop_on_departure"], true);
+    assert!(!saved.fragcap_enabled);
+    assert!(
+        reconstruct(saved, root.path())
+            .settings_form()
+            .fishing
+            .stop_on_departure
+    );
+}
+
+#[test]
+fn fishing_departure_explains_why_the_player_can_start_again() {
+    let reason = Some(StopReason::LeftFishingSpot);
+    let line = status_line_fishing(FishingState::Disabled, reason);
+    assert_eq!(line.state_text, "Idle (left fishing spot)");
+    assert_eq!(line.role, StatusRole::Warning);
+    let label = fishing_label(FishingState::Disabled, reason);
+    assert_eq!(label.indicator, line.state_text);
+    assert_eq!(label.button, "Go Fish");
+}
+
+#[test]
 fn fragcap_startup_uses_the_persisted_preference_without_the_api_server() {
     let root = tempfile::tempdir().unwrap();
     let settings = Settings {
@@ -2241,6 +2295,7 @@ fn s062_applying_settings_refreshes_live_fishing_and_reader_fields() {
         arm_timeout_ms: 7_000,
         reel_delay_ms: 250,
         recast_delay_ms: 2_000,
+        ..FishingConfig::default()
     };
     form.reader.tolerance = 7;
     form.reader.interval_fishing_ms = 75;

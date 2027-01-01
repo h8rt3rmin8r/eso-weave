@@ -5,7 +5,9 @@ region, and optional application log panel.
 
 In Settings, [Connect to Fragcap](../reference/settings.md#fragcap) lets
 Windows users subscribe to a local ESO feed. **Feed Status** shows whether
-Weave has found a compatible source. The separate [Local API and MCP
+Weave has a current player position. The separate Fishing setting
+[Stop Recasts on Departure](fishing.md#stop-recasts-on-departure) lets that
+position end a Fishing session. The [Local API and MCP
 Server](../reference/local-api-and-mcp.md) has its own toggle, status,
 endpoint and credential-copy action.
 
