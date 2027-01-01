@@ -35,6 +35,7 @@ of solid colors in the game window, and ESO Weave samples the displayed pixels.
 | --- | --- | --- | --- |
 | Installation discovery | Steam and generic uninstall Registry entries, plus Epic manifests | Native and Flatpak Steam library metadata for Proton | Same as Linux X11 |
 | Process observation | Tool Help process snapshot | `/proc` process names | Same as Linux X11 |
+| [Optional Fragcap feed](../reference/settings.md#fragcap) | Discover a local ESO Play feed after opt-in | Standalone operation only | Standalone operation only |
 | Focus | Foreground window process or title, depending on subsystem | X11 active-window title | Requires an XWayland game window; pure Wayland yields Unknown |
 | Physical input | `WH_KEYBOARD_LL` | evdev device grab | evdev device grab below the display server |
 | Synthesized input | `SendInput` | uinput virtual device | uinput virtual device |
@@ -47,6 +48,11 @@ interception only while that window has keyboard focus. Linux input requires
 membership in the `input` group or equivalent udev permissions. Pure Wayland can
 provide evdev and uinput access but cannot supply the X11 focus and capture facts
 that authorize operation, so an XWayland ESO surface is required.
+
+On Windows, the [Fragcap subscriber](../development/architecture.md#fragcap-subscription)
+can read the player's position from a compatible local feed. Weave leaves
+Fragcap running independently. Weaving, Fishing and Auto Potion work without
+the feed on both platforms.
 
 The advertised Linux uinput keys include every supported application mapping,
 including `E` and `F3`. The virtual device also advertises every key reported by

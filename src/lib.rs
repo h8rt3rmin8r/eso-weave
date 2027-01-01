@@ -22,6 +22,7 @@ pub mod database_query;
 pub mod documentation;
 pub mod encounter;
 pub mod fishing;
+pub mod fragcap;
 pub mod game;
 mod hash;
 pub mod icon_cache;

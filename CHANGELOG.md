@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - S137 adds shared game observations and developer registration for built-in
   automations. PixelBeacon remains the only gameplay feed in this slice (#345, #348).
+- S138 adds an optional Windows connection to a local Fragcap ESO feed.
+  After opt-in, Weave finds the producer, shows connection status and accepts
+  current self position for built-in features. Fishing behavior is unchanged
+  (#346, #347).
 
 ### Fixed
 
@@ -24,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   controllers own game input. Resolve equivalent facts separately and keep
   one-time events ordered so a change of source cannot repeat an action.
 - 2027-01-01: Archived Plan062 after the owner merged S137 in PR #352.
+- On 2027-01-01 S138 chose a dedicated Tokio worker with a handshake-only
+  tokio-tungstenite client over numeric loopback. This keeps credentials,
+  discovery and reconnects outside the reader and local API. The reader binds
+  only qualified self observations to an active local world. Independent age
+  limits and a bounded queue prevent backlog or silence from renewing position.
   Epic #343 remains open for the optional connection and its consumers.
 
 ## [0.19.2] - 2026-11-20

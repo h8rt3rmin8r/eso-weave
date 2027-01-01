@@ -20,6 +20,14 @@ line endings, and end with a newline.
 
 ## `config.json`
 
+The optional [Fragcap subscription](settings.md#fragcap) stores only the
+top-level boolean `fragcap_enabled`. Existing schema 1 files need no migration.
+A missing value defaults to `false`. An invalid value also turns the feed off
+and raises a notice without changing other preferences. The toggle applies
+immediately and follows the normal settings save schedule. Connection status,
+run identifiers, resume cursors and Fragcap credentials stay out of the
+configuration and session files.
+
 The configuration contains user settings only. Module-owned sections include
 timing, skills, beacon, fishing, potion, latency, pixelbus, and interface options. The typed `data_maintenance` section stores independent `catalog_disabled` and `native_processing_disabled` booleans; missing fields default to false. Availability, active work, cancellation generations and loaded Lua state never enter this file. These two optouts persist directly rather than waiting for the ordinary settle-write; failed disables still stop the current run and failed enables do not claim durable success.
 A bounded `ui.stale_retention_seconds` preference controls display-only HUD

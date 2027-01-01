@@ -1,5 +1,8 @@
 //! Worker-owned game evidence. Rendering and hook callbacks never drive this clock.
 pub mod local;
+mod position;
+pub use position::{PositionEvidence, SelfPosition};
+pub(crate) use position::{PositionSample, POSITION_AGE_MS};
 
 use std::collections::BTreeMap;
 
@@ -60,7 +63,7 @@ facts! {
     Menu(MenuSurface), Fishing(FishingSignal), Latency(u16),
     Weapon(WeaponBarSignal), Combat(CombatSignal), Movement(MovementSignal),
     Cooldowns(CooldownSet), Quickslot(QuickslotState), Resources(ResourceSet),
-    Ultimate(UltimateTelemetry), Speed(u32),
+    Ultimate(UltimateTelemetry), Speed(u32), Position(SelfPosition),
 }
 
 impl Fact {
@@ -128,6 +131,7 @@ struct Stream {
     cursor: Option<u64>,
     last_observed_ms: u64,
     current: BTreeMap<Kind, Reading>,
+    position: Option<PositionSample>,
 }
 
 /// Keeps at most one reading per configured source and meaning. Events are
@@ -184,6 +188,11 @@ impl Observations {
                 max_age_ms: 2000,
                 min_confidence: 100,
             },
+            Kind::Position => Rule {
+                sources: &[Source::Adapter("fragcap")],
+                max_age_ms: POSITION_AGE_MS,
+                min_confidence: 100,
+            },
             Kind::Speed => Rule {
                 sources: &[],
                 max_age_ms: 0,
@@ -220,7 +229,11 @@ impl Observations {
     pub fn get(&self, kind: Kind, now_ms: u64) -> Option<Reading> {
         let rule = self.rule(kind);
         rule.sources.iter().find_map(|src| {
-            let reading = self.streams.get(src)?.current.get(&kind)?;
+            let stream = self.streams.get(src)?;
+            let reading = stream.current.get(&kind)?;
+            if kind == Kind::Position && !self.current_position(stream, reading, now_ms) {
+                return None;
+            }
             let age = now_ms.checked_sub(reading.stamp.observed_ms)?;
             (age <= rule.max_age_ms).then_some(*reading)
         })
@@ -237,6 +250,10 @@ impl Observations {
         {
             return None;
         }
+        self.apply(stamp, update, now_ms)
+    }
+
+    fn apply(&mut self, stamp: Stamp, update: Update, now_ms: u64) -> Option<Occurrence> {
         let stream = self.streams.get_mut(&stamp.source)?;
         if stream.run != stamp.run || stream.cursor.is_some_and(|last| stamp.order <= last) {
             return None;

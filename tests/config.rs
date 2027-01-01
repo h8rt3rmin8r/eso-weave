@@ -28,6 +28,55 @@ fn round_trip_preserves_settings() {
 }
 
 #[test]
+fn fragcap_opt_in_is_an_independent_schema_one_boolean() {
+    let root = tmp();
+    let path = root.path().join("config.json");
+    fs::write(&path, r#"{"schema_version":1,"logging":{"level":"debug"}}"#).unwrap();
+    let legacy = config::load(root.path());
+    assert!(legacy.notices.is_empty());
+    let defaults = serde_json::to_value(&legacy.settings).unwrap();
+    assert_eq!(defaults["fragcap_enabled"], false);
+    assert_eq!(defaults["schema_version"], 1);
+
+    fs::write(
+        &path,
+        r#"{"schema_version":1,"logging":{"level":"debug"},"fragcap_enabled":true}"#,
+    )
+    .unwrap();
+    let loaded = config::load(root.path());
+    assert!(loaded.notices.is_empty());
+    config::save(root.path(), &loaded.settings).unwrap();
+    let saved: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let mut expected = defaults;
+    expected["fragcap_enabled"] = true.into();
+    assert_eq!(saved, expected);
+}
+
+#[test]
+fn malformed_fragcap_preference_never_opts_in_or_discards_other_settings() {
+    let root = tmp();
+    let path = root.path().join("config.json");
+    for value in [r#""true""#, "1", "null", r#"{"enabled":true}"#] {
+        fs::write(
+            &path,
+            format!(
+                r#"{{"schema_version":1,"logging":{{"level":"warn"}},"fragcap_enabled":{value}}}"#
+            ),
+        )
+        .unwrap();
+        let loaded = config::load(root.path());
+        assert_eq!(loaded.settings.logging.level, LevelName::Warn);
+        assert_eq!(
+            serde_json::to_value(loaded.settings).unwrap()["fragcap_enabled"],
+            false
+        );
+        assert_eq!(loaded.notices.len(), 1);
+        assert_eq!(loaded.notices[0].kind, NoticeKind::InvalidValue);
+        assert!(path.is_file());
+    }
+}
+
+#[test]
 fn malformed_catalog_optout_does_not_reset_a_valid_native_optout() {
     let root = tmp();
     fs::write(root.path().join("config.json"), r#"{"schema_version":1,"logging":{"level":"debug"},"data_maintenance":{"catalog_disabled":"invalid","native_processing_disabled":true}}"#).unwrap();

@@ -1810,6 +1810,16 @@
         "specs/137-shared-observations"
       ],
       "evidence": "The owner selected S137 on 2026-12-31 and merged PR #352 on 2027-01-01 at ef48116570ee57d4e23e13bd363f24f2c8be6b05. The merged tree matches final head e69ec4837cafa4dc1fbb42af9d13bb6371cc5889. Issues #344, #345 and #348 are closed and Done under open epic #343."
+    },
+    {
+      "id": "063",
+      "completion": "In Progress",
+      "lifecycle": "Active",
+      "destination": "docs/project/build-plans/plan-063.md",
+      "specs": [
+        "specs/138-fragcap-ingestion"
+      ],
+      "evidence": "After merging PR #354 on 2027-01-01 the owner selected S138 for optional discovery in issue #346 and stream ingestion in issue #347 under epic #343."
     }
   ],
   "safetyCrosswalk": [

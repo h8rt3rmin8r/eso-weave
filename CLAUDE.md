@@ -8,8 +8,10 @@ pixel-bus signal rendered by the embedded PixelBeacon companion addon. One combi
 S137 accepts decoded local observations under ADR 0003. Feed producers own
 their processes. Weave owns all decisions and generated input. Preserve ordered
 observations, per-fact fallback, early safety closures and controller deadlines.
-The runtime in this slice uses local and PixelBeacon evidence only. Discovery
-and live Fragcap integration have separate issues.
+S138 adds an optional Windows subscription for self position. Keep discovery
+and authentication off the reader and input hook. Require current live context,
+matching ESO process generation and an active local world. Stream changes
+cannot manufacture a PixelBeacon event or change standalone fishing.
 Canonical shipped behavior and architecture live under `docs/src`; every feature traces
 to an actionable issue and that corpus. Current build plans under
 `docs/project/build-plans/` define ordered work slices, while completed plans
@@ -109,5 +111,5 @@ artifact before the verification issue closes.
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/137-shared-observations/plan.md
+at specs/138-fragcap-ingestion/plan.md
 <!-- SPECKIT END -->

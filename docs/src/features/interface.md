@@ -1,12 +1,13 @@
 # Live Interface
 
-The Settings modal also owns the optional **Local API and MCP Server** toggle,
-truthful lifecycle status, endpoint display, and credential-copy action. The
-complete client contract is documented under [Local API and
-MCP](../reference/local-api-and-mcp.md).
-
 ESO Weave uses one resizable window with a menu bar, responsive dashboard, Skills
 region, and optional application log panel.
+
+In Settings, [Connect to Fragcap](../reference/settings.md#fragcap) lets
+Windows users subscribe to a local ESO feed. **Feed Status** shows whether
+Weave has found a compatible source. The separate [Local API and MCP
+Server](../reference/local-api-and-mcp.md) has its own toggle, status,
+endpoint and credential-copy action.
 
 | Region | Contents |
 | --- | --- |

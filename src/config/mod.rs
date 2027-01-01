@@ -149,6 +149,9 @@ pub struct Settings {
     /// settings store.
     #[serde(default)]
     pub local_service: serde_json::Value,
+    /// Opt in to the independent local Fragcap feed. Connection state is transient.
+    #[serde(default)]
+    pub fragcap_enabled: bool,
     /// Independent user optouts for automatic data work, never runtime state.
     #[serde(default)]
     pub data_maintenance: crate::data_maintenance::DataMaintenancePrefs,
@@ -170,6 +173,7 @@ impl std::fmt::Debug for Settings {
             .field("pixelbus", &self.pixelbus)
             .field("ui", &self.ui)
             .field("local_service", &"<redacted>")
+            .field("fragcap_enabled", &self.fragcap_enabled)
             .field("data_maintenance", &self.data_maintenance)
             .finish()
     }
@@ -190,6 +194,7 @@ impl Default for Settings {
             pixelbus: serde_json::Value::Null,
             ui: serde_json::Value::Null,
             local_service: serde_json::Value::Null,
+            fragcap_enabled: false,
             data_maintenance: crate::data_maintenance::DataMaintenancePrefs::default(),
         }
     }
@@ -324,6 +329,7 @@ pub fn load(config_dir: &Path) -> LoadOutcome {
         "pixelbus",
         "ui",
         "local_service",
+        "fragcap_enabled",
         "data_maintenance",
     ]
     .into_iter()
@@ -340,6 +346,18 @@ pub fn load(config_dir: &Path) -> LoadOutcome {
         });
     }
 
+    // An invalid opt-in must never enable a subscription or discard valid settings.
+    let fragcap_enabled = match object.get("fragcap_enabled") {
+        None => false,
+        Some(serde_json::Value::Bool(enabled)) => *enabled,
+        Some(_) => {
+            notices.push(Notice {
+                kind: NoticeKind::InvalidValue,
+                message: "Invalid fragcap_enabled setting. Fragcap is off.".into(),
+            });
+            false
+        }
+    };
     let raw: RawSettings = match serde_json::from_value(value) {
         Ok(raw) => raw,
         Err(_) => return corrupt(&path, "settings file does not match the expected shape"),
@@ -383,6 +401,7 @@ pub fn load(config_dir: &Path) -> LoadOutcome {
         pixelbus: raw.pixelbus,
         ui: raw.ui,
         local_service: raw.local_service,
+        fragcap_enabled,
         data_maintenance,
     };
 

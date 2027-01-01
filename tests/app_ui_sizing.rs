@@ -1962,6 +1962,33 @@ fn s098_settings_modal_exposes_the_bounded_stale_retention_control() {
 }
 
 #[test]
+fn fragcap_settings_expose_one_independent_toggle_and_feed_status() {
+    let mut harness = harness_at(egui::vec2(1400.0, 1000.0));
+    harness.step();
+    harness.state_mut().set_settings_open(true);
+    for _ in 0..SETTLE {
+        harness.step();
+    }
+
+    harness.get_by_label("Feed Status");
+    harness.get_by_label(eso_weave::app::strings::SET_LOCAL_SERVICE_ENABLED.label);
+    let unavailable = "The feed worker is unavailable.";
+    assert!(harness.query_by_label(unavailable).is_none());
+    for enabled in [true, false] {
+        harness
+            .get_by_role_and_label(egui::accesskit::Role::CheckBox, "Connect to Fragcap")
+            .click_accesskit();
+        for _ in 0..SETTLE {
+            harness.step();
+        }
+        // This harness has no attached worker. Enabling the preference alone
+        // cannot indicate a live feed or turn on the local API server.
+        assert_eq!(harness.query_by_label(unavailable).is_some(), enabled);
+        harness.get_by_label("stopped");
+    }
+}
+
+#[test]
 fn s105_settings_modal_exposes_one_local_service_toggle_warning_and_status() {
     let settings = Settings {
         local_service: eso_weave::local_service::LocalServicePrefs {

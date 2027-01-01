@@ -11,7 +11,9 @@ Two documents use the word "plan" and serve different purposes:
 
 ## Active Plans
 
-No build plan is active. A later slice requires owner selection.
+| Plan | Status | Scope |
+| --- | --- | --- |
+| [063](plan-063.md) | Active | S138 optional Fragcap connection and observation ingestion for #346 and #347 under #343 |
 
 The latest completed plan is
 [062](../../archive/build-plans/plan-062.md), covering S137 shared observations

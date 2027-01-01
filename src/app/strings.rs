@@ -233,6 +233,8 @@ pub const CLUSTER_COMBAT_TIMING: &str = "Combat Timing";
 pub const CLUSTER_FISHING: &str = "Fishing";
 pub const CLUSTER_BEACON: &str = "Addons and Game Readings";
 pub const CLUSTER_LOCAL_SERVICE: &str = "Local API and MCP";
+pub const CLUSTER_FRAGCAP: &str = "Fragcap";
+pub const FRAGCAP_FEED_STATUS: &str = "Feed Status";
 pub const CLUSTER_LOGGING: &str = "Application Logging";
 pub const CLUSTER_KEYBINDINGS: &str = "Keybindings";
 pub const FISHING_SETTINGS_APPLICATION_HELP: &str =
@@ -355,9 +357,13 @@ pub const SET_LOCAL_SERVICE_ENABLED: Setting = Setting {
     label: "Local API and MCP Server",
     help: "Start or stop both authenticated local transports together. The setting is off by default and persists across restarts.",
 };
+pub const SET_FRAGCAP_ENABLED: Setting = Setting {
+    label: "Connect to Fragcap",
+    help: "Find and reconnect to a local ESO feed automatically. Turning this off disconnects only ESO Weave. PixelBeacon works either way.",
+};
 
 /// Every settings option, for coverage and hygiene tests.
-pub const ALL_SETTINGS: [&Setting; 29] = [
+pub const ALL_SETTINGS: [&Setting; 30] = [
     &SET_THEME,
     &SET_ALWAYS_ON_TOP,
     &SET_STALE_RETENTION,
@@ -387,6 +393,7 @@ pub const ALL_SETTINGS: [&Setting; 29] = [
     &SET_LOG_LEVEL,
     &SET_FILE_LOGGING,
     &SET_LOCAL_SERVICE_ENABLED,
+    &SET_FRAGCAP_ENABLED,
 ];
 
 /// Visible field and settings labels governed by the title-case policy.
@@ -424,6 +431,8 @@ pub fn field_labels() -> Vec<&'static str> {
         CLUSTER_BEACON,
         CLUSTER_AUTO_POTION,
         CLUSTER_LOCAL_SERVICE,
+        CLUSTER_FRAGCAP,
+        FRAGCAP_FEED_STATUS,
         CLUSTER_LOGGING,
         CLUSTER_KEYBINDINGS,
         ACTION_SKILL_1,
@@ -502,6 +511,8 @@ pub fn all_labels() -> Vec<&'static str> {
         CLUSTER_FISHING,
         CLUSTER_BEACON,
         CLUSTER_AUTO_POTION,
+        CLUSTER_FRAGCAP,
+        FRAGCAP_FEED_STATUS,
         CLUSTER_LOGGING,
         CLUSTER_KEYBINDINGS,
     ];
