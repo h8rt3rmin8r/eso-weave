@@ -44,6 +44,25 @@ repository evidence. The checks below ran before the first push.
 No live ESO or installed producer was used. A host without a complete
 current declaration cannot qualify self position. See the
 [producer handoff](research.md#decision-log-for-2027-01-01).
-Linux, hosted CI and review remain unverified on this local candidate.
+The local run did not cover Linux. Hosted platform results follow below.
 Fishing policy, integration qualification and released-component testing
 remain separate in #349, #350 and #351.
+
+## Hosted verification and owner merge on 2027-01-01
+
+All seven [required PR checks](https://github.com/h8rt3rmin8r/eso-weave/pull/355/checks)
+passed on `0991842a1d1a353f8d07e417190b115aba676f34`. Documentation validation
+and CodeQL passed. Pages deployment was skipped on the PR.
+
+- [Ubuntu](https://github.com/h8rt3rmin8r/eso-weave/actions/runs/53174913287/job/164665203690)
+  passed 1,298 tests and built the optimized binary with bundled documentation.
+- [Windows](https://github.com/h8rt3rmin8r/eso-weave/actions/runs/53174913287/job/164665203874)
+  passed 1,292 tests and completed the same build. Neither runner ignored any tests.
+- The [automatic review](https://github.com/h8rt3rmin8r/eso-weave/pull/355#issuecomment-8287012490)
+  reported no findings. There were no review threads.
+
+The owner merged [PR #355](https://github.com/h8rt3rmin8r/eso-weave/pull/355)
+at 18:12:09 UTC as `5ca133fae5353d73275aaa4f1123fa61166b6c87`. The final
+head and the squash commit have tree `9328e8d31e96cea6afe5487e647a4066b40812b7`.
+The merge closed #346 and #347. The Windows discovery fixtures and synthetic
+loopback tests do not establish an installed live pairing.

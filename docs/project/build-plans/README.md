@@ -11,15 +11,13 @@ Two documents use the word "plan" and serve different purposes:
 
 ## Active Plans
 
-| Plan | Status | Scope |
-| --- | --- | --- |
-| [063](plan-063.md) | Active | S138 optional Fragcap connection and observation ingestion for #346 and #347 under #343 |
+No build plan is active. A later slice requires owner selection.
 
 The latest completed plan is
-[062](../../archive/build-plans/plan-062.md), covering S137 shared observations
-and built-in automations for #344, #345 and #348 under epic #343. The owner
-merged [PR #352](https://github.com/h8rt3rmin8r/eso-weave/pull/352) on 2027-01-01
-at `ef48116`.
+[063](../../archive/build-plans/plan-063.md), covering the optional Fragcap
+subscription and current observations for #346 and #347 under epic #343.
+The owner merged S138 in [PR #355](https://github.com/h8rt3rmin8r/eso-weave/pull/355)
+on 2027-01-01 at `5ca133f`.
 
 Plans 039-047 completed their documentation, release, data-addon, input and
 extension programs. Plan048 completed its four approved figures through S112,
@@ -54,3 +52,5 @@ on 2026-10-17 at f230aa8. Plan061 completed S135/#319 in owner-merged PR #320
 on 2026-10-17 at e354281 and is archived. #321 records documentary closeout
 without introducing another slice.
 The v0.19.2 candidate used S136 in #332.
+Plan062 completed S137 for #344, #345 and #348 in owner-merged PR #352
+on 2027-01-01 at `ef48116`. PR #354 archived that plan.

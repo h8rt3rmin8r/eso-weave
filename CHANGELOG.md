@@ -33,7 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   discovery and reconnects outside the reader and local API. The reader binds
   only qualified self observations to an active local world. Independent age
   limits and a bounded queue prevent backlog or silence from renewing position.
-  Epic #343 remains open for the optional connection and its consumers.
+- On 2027-01-01 the owner merged S138 in PR #355. Archived Plan063.
+  Epic #343 remains open for position-aware fishing, documentation and
+  released-component verification.
 
 ## [0.19.2] - 2026-11-20
 
