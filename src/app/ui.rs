@@ -1781,9 +1781,10 @@ impl EsoWeaveApp {
                             layout,
                             runtime_block_px,
                             native_bindings,
-                            LocalServiceUi {
+                            ServiceSettingsUi {
                                 status: &local_service_status,
                                 credential: local_service_credential.as_deref(),
+                                fragcap_status: self.model.fragcap_status(),
                                 data_controls_enabled: self
                                     .model
                                     .data_maintenance_control()
@@ -1818,9 +1819,10 @@ impl EsoWeaveApp {
     }
 }
 
-struct LocalServiceUi<'a> {
+struct ServiceSettingsUi<'a> {
     status: &'a crate::local_service::ServiceStatus,
     credential: Option<&'a str>,
+    fragcap_status: crate::fragcap::Status,
     data_controls_enabled: bool,
 }
 
@@ -1831,7 +1833,7 @@ fn settings_body(
     layout: crate::pixelbus::LayoutState,
     runtime_block_px: u32,
     native_bindings: crate::input::NativeBindingSet,
-    local_service: LocalServiceUi<'_>,
+    services: ServiceSettingsUi<'_>,
 ) {
     widgets::heading(ui, strings::CLUSTER_APPEARANCE);
     egui::Frame::group(ui.style()).show(ui, |ui| {
@@ -1926,14 +1928,14 @@ fn settings_body(
     widgets::heading(ui, strings::CLUSTER_BEACON);
     egui::Frame::group(ui.style()).show(ui, |ui| {
         ui.add_enabled(
-            local_service.data_controls_enabled,
+            services.data_controls_enabled,
             egui::Checkbox::new(
                 &mut draft.data_maintenance.catalog_disabled,
                 "Disable Catalog maintenance",
             ),
         );
         ui.add_enabled(
-            local_service.data_controls_enabled,
+            services.data_controls_enabled,
             egui::Checkbox::new(
                 &mut draft.data_maintenance.native_processing_disabled,
                 "Disable native encounter log processing",
@@ -2056,16 +2058,16 @@ fn settings_body(
         widgets::muted_help(ui, palette, strings::LOCAL_SERVICE_WARNING);
         ui.horizontal(|ui| {
             ui.label("Status");
-            ui.monospace(local_service.status.phase.as_str());
+            ui.monospace(services.status.phase.as_str());
         });
-        if let Some(connection) = &local_service.status.connection {
+        if let Some(connection) = &services.status.connection {
             widgets::muted_help(ui, palette, &format!("HTTP: {}", connection.http_base_url));
             widgets::muted_help(ui, palette, &format!("MCP: {}", connection.mcp_url));
         }
-        if let Some(failure) = &local_service.status.failure {
+        if let Some(failure) = &services.status.failure {
             widgets::muted_help(ui, palette, &failure.message);
         }
-        if let Some(credential) = local_service.credential {
+        if let Some(credential) = services.credential {
             if ui
                 .button(strings::LOCAL_SERVICE_COPY_CREDENTIAL)
                 .on_hover_text(strings::LOCAL_SERVICE_COPY_CREDENTIAL_HELP)
@@ -2076,6 +2078,31 @@ fn settings_body(
             }
             widgets::muted_help(ui, palette, strings::LOCAL_SERVICE_COPY_CREDENTIAL_HELP);
         }
+    });
+    ui.add_space(6.0);
+
+    widgets::heading(ui, strings::CLUSTER_FRAGCAP);
+    egui::Frame::group(ui.style()).show(ui, |ui| {
+        setting(ui, palette, &strings::SET_FRAGCAP_ENABLED, |ui| {
+            widgets::toggle_switch_named(
+                ui,
+                &mut draft.fragcap_enabled,
+                palette,
+                strings::SET_FRAGCAP_ENABLED.label,
+            );
+        });
+        ui.horizontal_wrapped(|ui| {
+            ui.label(strings::FRAGCAP_FEED_STATUS);
+            match services.fragcap_status {
+                crate::fragcap::Status::Unavailable(reason) => {
+                    ui.label("Unavailable");
+                    ui.label(reason);
+                }
+                phase => {
+                    ui.label(phase.label());
+                }
+            }
+        });
     });
     ui.add_space(6.0);
 

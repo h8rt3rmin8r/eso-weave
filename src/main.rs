@@ -218,9 +218,12 @@ fn main() {
     // the pixel-bus worker evaluates them, so both must read the same origin or a
     // deadline could be judged against a different timeline than it was set on.
     let clock_origin = Instant::now();
+    let fragcap = eso_weave::fragcap::Control::default();
+    let _fragcap_runtime = eso_weave::fragcap::Runtime::spawn(fragcap.clone(), clock_origin);
 
     // Pixel bus worker: samples the reader and routes events to the subsystems.
     {
+        let fragcap = fragcap.clone();
         let backend = backend.clone();
         let weave = weave.clone();
         let fishing = fishing.clone();
@@ -412,6 +415,7 @@ fn main() {
                         );
                     }
                 }
+                fragcap.drain(&mut pipeline.local, origin.elapsed().as_millis() as u64);
                 if game.snapshot().runtime != GameRuntime::Active {
                     continue;
                 }
@@ -457,6 +461,7 @@ fn main() {
                 // Do not grant evidence extra lifetime for time spent sampling
                 // or waiting for the controller locks.
                 let now = origin.elapsed().as_millis() as u64;
+                fragcap.drain(&mut pipeline.local, now);
                 pipeline
                     .features
                     .tick(pipeline.local.view(), &mut fishing, now, &mut sink);
@@ -525,6 +530,7 @@ fn main() {
         clock_origin,
         database_queries.clone(),
     );
+    model.attach_fragcap(fragcap);
     model.set_catalog(catalog);
     let maintenance_runtime = maintenance_config.map(|dir| {
         eso_weave::data_maintenance::MaintenanceRuntime::spawn_with_history(

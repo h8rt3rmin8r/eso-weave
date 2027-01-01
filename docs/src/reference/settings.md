@@ -112,6 +112,32 @@ Weave application data, so enable it only for local clients you trust. See
 [Local API and MCP](local-api-and-mcp.md) for discovery, authentication,
 schemas, examples, limits, compatibility, and troubleshooting.
 
+## Fragcap
+
+**Connect to Fragcap** is off by default. On Windows, turn it on to find a
+compatible local ESO feed and reconnect automatically. Either application can
+start first. Start Fragcap separately. You can leave the Local API and MCP
+Server off.
+
+**Feed Status** shows the current connection state.
+
+- **Off** means ESO Weave does no discovery or subscription work.
+- **Waiting** means ESO Weave is looking for a matching run or waiting for
+  its first current position.
+- **Catching up** means the connection is open while ESO Weave checks which
+  observations are current. Retained history cannot trigger actions.
+- **Live** means Weave has accepted a current self position for this
+  active player. Expiry withdraws the reading even during silence.
+- **Unavailable** includes the reason, such as a busy or incompatible host.
+  A host can accept the subscription but lack a live declaration, a
+  comparable clock or a matching ESO process. PixelBeacon still works.
+  Linux currently supports standalone use and reports that local discovery
+  is unavailable.
+
+Turn the setting off to disconnect immediately. Fragcap and other subscribers
+keep running. PixelBeacon works independently. Connecting adds no new fishing
+action and changes no key bindings.
+
 ## Keybindings
 
 | Action | Default |

@@ -68,6 +68,61 @@ fn ultimate_view_selects_exact_active_bar_cost_and_readiness() {
 }
 
 #[test]
+fn fragcap_applies_to_the_worker_before_the_settings_flush() {
+    let root = tempfile::tempdir().unwrap();
+    let mut harness = retention_harness(root.path(), 120);
+    let control = eso_weave::fragcap::Control::default();
+    harness.model.attach_fragcap(control.clone());
+    let mut form = harness.model.settings_form();
+    form.fragcap_enabled = true;
+    assert_eq!(control.status().label(), "Off");
+    let before = harness.model.current_session_state();
+    harness
+        .model
+        .apply_intent(UiIntent::ApplySettings(Box::new(form)));
+    assert_eq!(control.status().label(), "Waiting");
+    assert_eq!(harness.model.current_session_state(), before);
+    let saved = harness
+        .model
+        .maybe_flush(Instant::now() + Duration::from_secs(1));
+    assert!(saved.wrote && saved.notify);
+    assert!(
+        eso_weave::config::load(root.path())
+            .settings
+            .fragcap_enabled
+    );
+
+    let mut form = harness.model.settings_form();
+    form.fragcap_enabled = false;
+    harness
+        .model
+        .apply_intent(UiIntent::ApplySettings(Box::new(form)));
+    assert_eq!(control.status().label(), "Off");
+    assert_eq!(harness.model.current_session_state(), before);
+    harness.model.flush_session_now();
+    assert!(
+        !eso_weave::config::load(root.path())
+            .settings
+            .fragcap_enabled
+    );
+}
+
+#[test]
+fn fragcap_startup_uses_the_persisted_preference_without_the_api_server() {
+    let root = tempfile::tempdir().unwrap();
+    let settings = Settings {
+        fragcap_enabled: true,
+        ..Settings::default()
+    };
+    eso_weave::config::save(root.path(), &settings).unwrap();
+    let mut model = reconstruct(eso_weave::config::load(root.path()).settings, root.path());
+    let control = eso_weave::fragcap::Control::default();
+    model.attach_fragcap(control.clone());
+    assert_eq!(control.status().label(), "Waiting");
+    assert!(!model.settings_form().local_service_enabled);
+}
+
+#[test]
 fn data_optouts_persist_immediately_and_absence_rejects_stale_form_changes() {
     let root = tempfile::tempdir().unwrap();
     let mut harness = retention_harness(root.path(), 120);
@@ -3093,27 +3148,28 @@ fn s133_installed_beacon_status_has_no_routine_api_suffix() {
     assert_eq!(model.view().beacon_line.role, StatusRole::Healthy);
 }
 
+fn reconstruct(settings: Settings, dir: &std::path::Path) -> AppModel {
+    let (input, _) = InputEngine::new(BindingTable::default(), 16);
+    let (_, log) = logging::build(&LoggingPrefs::default(), PathBuf::new());
+    let (reader_tx, _) = std::sync::mpsc::channel();
+    AppModel::new(
+        Arc::new(input),
+        Arc::new(Mutex::new(WeaveEngine::new(WeaveConfig::default()))),
+        Arc::new(Mutex::new(FishingController::new(FishingConfig::default()))),
+        Box::new(MockFishingSink::new()),
+        Arc::new(Mutex::new(eso_weave::potion::AutoPotionController::new(
+            eso_weave::potion::AutoPotionConfig::default(),
+        ))),
+        log,
+        reader_tx,
+        settings,
+        Some(dir.to_path_buf()),
+        Instant::now(),
+    )
+}
+
 #[test]
 fn s133_visibility_round_trips_through_model_reconstruction() {
-    fn reconstruct(settings: Settings, dir: &std::path::Path) -> AppModel {
-        let (input, _) = InputEngine::new(BindingTable::default(), 16);
-        let (_, log) = logging::build(&LoggingPrefs::default(), PathBuf::new());
-        let (reader_tx, _) = std::sync::mpsc::channel();
-        AppModel::new(
-            Arc::new(input),
-            Arc::new(Mutex::new(WeaveEngine::new(WeaveConfig::default()))),
-            Arc::new(Mutex::new(FishingController::new(FishingConfig::default()))),
-            Box::new(MockFishingSink::new()),
-            Arc::new(Mutex::new(eso_weave::potion::AutoPotionController::new(
-                eso_weave::potion::AutoPotionConfig::default(),
-            ))),
-            log,
-            reader_tx,
-            settings,
-            Some(dir.to_path_buf()),
-            Instant::now(),
-        )
-    }
     let root = tempfile::tempdir().unwrap();
     let mut model = reconstruct(Settings::default(), root.path());
     assert!(!model.view().log_panel_open);

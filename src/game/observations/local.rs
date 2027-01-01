@@ -1,7 +1,7 @@
 //! Local process and PixelBeacon evidence on the reader worker's clock.
 use super::{Fact, Kind, Observations, Occurrence, Pulse, Session, Source, Stamp, Update};
 use crate::game::{FocusObservation, GameRuntime, ProcessObservation};
-use crate::pixelbus::{FishingSignal, PixelBusEvent, PixelReadings};
+use crate::pixelbus::{FishingSignal, PixelBusEvent, PixelReadings, WorldState};
 
 /// The two publishers have separate cursors. Neither can renew the other's facts.
 pub struct LocalObservations {
@@ -10,6 +10,7 @@ pub struct LocalObservations {
     beacon_since_ms: u64,
     local_order: u64,
     beacon_order: u64,
+    world_since_ms: Option<u64>,
 }
 
 impl LocalObservations {
@@ -26,6 +27,7 @@ impl LocalObservations {
             beacon_since_ms: 0,
             local_order: 0,
             beacon_order: 0,
+            world_since_ms: None,
         }
     }
 
@@ -47,6 +49,7 @@ impl LocalObservations {
     /// Drop all decoder evidence without changing local runtime or focus.
     pub fn invalidate_beacon(&mut self) {
         self.view.invalidate(Source::Beacon);
+        self.world_since_ms = None;
     }
 
     /// Match the reader reset boundary. Losing focus alone preserves the session.
@@ -56,6 +59,7 @@ impl LocalObservations {
         if self.active != active {
             self.active = active;
             self.beacon_since_ms = now_ms;
+            self.world_since_ms = None;
             let game = self.view.session().game + 1;
             self.view.reset(Session { game, player: None });
             self.view.start(Source::Local, game);
@@ -76,6 +80,13 @@ impl LocalObservations {
     }
 
     fn publish(&mut self, source: Source, update: Update, now_ms: u64) -> Option<Occurrence> {
+        if let Update::Fact(Fact::World(world)) = update {
+            if world != WorldState::Active {
+                self.world_since_ms = None;
+            } else if self.view.active_world(now_ms).is_none() {
+                self.world_since_ms = Some(now_ms);
+            }
+        }
         let order = match source {
             Source::Local => &mut self.local_order,
             Source::Beacon => &mut self.beacon_order,
@@ -92,6 +103,16 @@ impl LocalObservations {
             confidence: 100,
         };
         self.view.publish(stamp, update, now_ms)
+    }
+
+    pub(crate) fn position(&mut self, sample: super::PositionSample, now_ms: u64) {
+        // No position from before this activation can identify its player.
+        if self
+            .world_since_ms
+            .is_some_and(|start| sample.observed_ms > start)
+        {
+            self.view.bind_position(sample, now_ms);
+        }
     }
 
     /// Apply a single ordered change before the controller sees it. A pulse

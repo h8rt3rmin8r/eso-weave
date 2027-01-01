@@ -1749,6 +1749,7 @@ pub struct AppModel {
     player_state: SnapshotPublisher,
     database_queries: DatabaseQueryService,
     local_service: Option<LocalServiceController>,
+    fragcap: Option<crate::fragcap::Control>,
     data_maintenance: crate::data_maintenance::MaintenanceControl,
 }
 
@@ -1913,6 +1914,7 @@ impl AppModel {
             player_state,
             database_queries,
             local_service,
+            fragcap: None,
             data_maintenance,
         };
         model.publish_player_state();
@@ -1953,6 +1955,22 @@ impl AppModel {
     /// Shared direct cancellation/eligibility authority for automatic services.
     pub fn data_maintenance_control(&self) -> crate::data_maintenance::MaintenanceControl {
         self.data_maintenance.clone()
+    }
+
+    /// Connect the worker to the applied preference, including on startup.
+    pub fn attach_fragcap(&mut self, control: crate::fragcap::Control) {
+        control.set_enabled(self.settings.fragcap_enabled);
+        self.fragcap = Some(control);
+    }
+
+    fn fragcap_status(&self) -> crate::fragcap::Status {
+        match &self.fragcap {
+            Some(control) => control.status(),
+            None if self.settings.fragcap_enabled => {
+                crate::fragcap::Status::Unavailable("The feed worker is unavailable.")
+            }
+            None => crate::fragcap::Status::Off,
+        }
     }
 
     /// Current local HTTP and MCP lifecycle status for settings presentation.
@@ -2726,6 +2744,18 @@ impl AppModel {
         form.ui.system_state_expanded = layout.system_state_expanded;
         if !self.data_maintenance.controls_enabled() {
             form.data_maintenance = self.settings.data_maintenance;
+        }
+        // Cancel immediately, before controller locks or settings I/O. Changing
+        // only this subscription must leave the standalone controllers alone.
+        if self.settings.fragcap_enabled != form.fragcap_enabled {
+            self.settings.fragcap_enabled = form.fragcap_enabled;
+            if let Some(control) = &self.fragcap {
+                control.set_enabled(form.fragcap_enabled);
+            }
+            self.scheduler.mark_config(Instant::now());
+            if self.settings_form() == form {
+                return Vec::new();
+            }
         }
         let previous_data = self.settings.data_maintenance;
         let mut previous_form = self.settings_form();

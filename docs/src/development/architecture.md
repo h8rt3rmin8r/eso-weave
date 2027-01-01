@@ -14,6 +14,7 @@ test seams. Platform modules contain operating-system calls.
 | Fishing Controller | Requested fishing state, detector events, deadlines, stop reasons, and Interact output | Pixel capture and hook decisions |
 | Auto Potion Controller | Requested state, ordered eligibility rule, last attempt, and Quickslot output | Resource decoding and potion selection |
 | Pixel Bus Reader | Layout negotiation, one-frame sampling, decoding, change detection, freshness, invalidation, and display description | User feature policy |
+| [Fragcap subscriber](#fragcap-subscription) | Opt-in discovery, subscription, cursor tracking and validation of decoded self position | Producer lifecycle, game capture or input decisions |
 | Shared observations | Current typed facts, source selection, validity and ordered events for the active game session | Decoding, feature settings or physical input |
 | Built-in automations | Feature settings, observation requirements, local state and requests to the owning controller | Source discovery, key generation or independent retry schedules |
 | Beacon Manager | AddOns discovery, ownership classification, embedded install files, managed in-place update and removal, block-size redeploy, and API-version upkeep | ESO runtime loading of the addon |
@@ -43,6 +44,7 @@ thread. Its clients cannot submit automation requests.
 | Interception | Platform keyboard events | Focus refresh, `InputEngine::classify`, bounded handoff | Sleep, block, or synthesize |
 | Weave worker | Actions from the bounded input channel | Application-toggle forwarding and `WeaveEngine::handle` through `RealSink` | Touch the interception callback |
 | Pixel Bus worker | Clock deadlines, process probes, display and pixel samples | Game observations, safety pre-routing, controller routing, fishing ticks, Auto Potion ticks | Sample through another thread or treat stale data as current |
+| Fragcap worker | Subscription preference, local discovery changes and ordered feed messages | Independent Tokio runtime and bounded handoff to shared observations | Block the input hook or send gameplay commands |
 | API version check | Selected channel, historical cache, bounded history and revision-pinned documentation | Independent client/API evidence and persistent compatibility diagnostics | Delay the first window, guess an API, or expand package support from observations |
 | Documentation worker | Bounded loopback requests after Help > Documentation is chosen | Exact embedded asset lookup and read-only HTTP responses | Read request-derived filesystem paths or access application state |
 
@@ -206,18 +208,40 @@ triggers and reset behavior. It requests a named operation or cancellation
 from the controller that owns the action. The controller keeps its existing
 timers, retries and [authorization checks](../concepts/action-authorization.md).
 
-### Planned Fragcap subscription
+### Fragcap subscription
 
-The shared model supports simulated providers today. There is no live Fragcap
-connection or new player toggle in this change. The planned adapter will
-discover an authenticated local ESO feed only after opt-in, reconnect if the
-producer restarts and stop listening on opt-out or shutdown. Either application
-can start first. Weave leaves the producer and other subscribers running.
+[Connect to Fragcap](../reference/settings.md#fragcap) is off by default.
+On Windows, opting in starts discovery of an independently running ESO Play
+feed for the same Windows user. Weave checks the active host and run before
+authenticating over loopback. Either application can start first. Only the
+preference persists. Opting out ends the subscription and discards pending
+observations. The producer and other subscribers keep running.
 
-The adapter will supply decoded observations. Weave will keep its local input
-checks and reject stale or replayed observations. Standalone PixelBeacon use
-continues when the feed is absent. This subscription is separate from the
-[read-only local API and MCP service](../reference/local-api-and-mcp.md).
+The subscriber requests decoded events, transactions, health and gaps.
+Each join starts with a context snapshot. Its `next_seq` separates retained
+history from later arrivals. Only validated delivery progress advances the
+resume cursor. A replacement run starts a new subscription, even if it reuses
+the same port. A gap or expired cursor breaks continuity. After a gap, Weave
+needs a newer health declaration and a fresh position, even after reconnecting.
+
+Weave accepts self position only from a healthy live Play source with a
+comparable clock and a matching ESO process ID and creation time. A fresh
+PixelBeacon observation must also place the player in the active world.
+The reader checks the source timestamp, clock uncertainty, catalog, definition
+and confidence. It preserves world coordinates, continuity, segment and
+optional speed. A heartbeat cannot refresh a position. The reader never
+infers that the player is stationary from silence or missing speed.
+
+The worker caps the queue at 32 samples. Overflow withdraws the old
+position. The next eligible sample establishes a new baseline without speed.
+The reader allows at most one second of measurement age, including clock
+uncertainty, and five seconds of declaration age. These limits bound the
+lifetime of an observation. They say nothing about fishing range or how
+long a player needs to move before a feature responds.
+
+The subscription adds no action or fishing rule. PixelBeacon and the
+[read-only local API and MCP service](../reference/local-api-and-mcp.md)
+operate independently of Fragcap.
 
 ## Ordering rules
 

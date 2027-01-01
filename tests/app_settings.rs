@@ -169,6 +169,25 @@ fn settings_form_round_trips_custom_values() {
 }
 
 #[test]
+fn fragcap_form_is_off_by_default_and_independent_of_the_local_server() {
+    let mut settings = Settings::default();
+    let (mut form, _) = SettingsForm::load(&settings);
+    assert!(!form.fragcap_enabled);
+    form.fragcap_enabled = true;
+    form.apply(&mut settings);
+    let (mut loaded, notices) = SettingsForm::load(&settings);
+    assert!(notices.is_empty());
+    assert!(loaded.fragcap_enabled);
+    assert!(!loaded.local_service_enabled);
+    loaded.fragcap_enabled = false;
+    loaded.local_service_enabled = true;
+    loaded.apply(&mut settings);
+    let (loaded, _) = SettingsForm::load(&settings);
+    assert!(!loaded.fragcap_enabled);
+    assert!(loaded.local_service_enabled);
+}
+
+#[test]
 fn local_service_form_defaults_off_and_preserves_credential() {
     let credential = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     let mut settings = Settings {

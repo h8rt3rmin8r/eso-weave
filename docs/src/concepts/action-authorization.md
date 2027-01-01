@@ -75,11 +75,11 @@ settings, deadline, bindings and applicable gates. Losing required evidence
 invalidates the work that relies on it. A later recovery cannot revive that
 work. Losing optional evidence leaves an otherwise valid base action intact.
 
-For example, the [planned Fragcap subscription](../development/architecture.md#planned-fragcap-subscription)
-would supply optional position evidence for Fishing. Losing position would
-skip the departure check and preserve the normal recast deadline. Losing
-PixelBeacon's heartbeat still disables Fishing. A reconnect or replayed
-position can never cause an Interact press.
+The [Fragcap subscription](../development/architecture.md#fragcap-subscription)
+can supply the player's position. No controller uses it to authorize input.
+Connecting, losing the feed or receiving a new position leaves Fishing's
+reel and recast deadlines unchanged. Losing PixelBeacon's heartbeat still
+disables Fishing.
 
 ## Authorization paths
 
