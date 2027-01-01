@@ -239,9 +239,58 @@ uncertainty, and five seconds of declaration age. These limits bound the
 lifetime of an observation. They say nothing about fishing range or how
 long a player needs to move before a feature responds.
 
-The subscription adds no action or fishing rule. PixelBeacon and the
-[read-only local API and MCP service](../reference/local-api-and-mcp.md)
-operate independently of Fragcap.
+The [optional departure rule](../features/fishing.md#stop-recasts-on-departure)
+uses this fact alongside PixelBeacon cast confirmation. The subscriber
+cannot issue input. PixelBeacon and the [read-only local API and MCP
+service](../reference/local-api-and-mcp.md) operate independently of Fragcap.
+
+### Adding a built-in automation
+
+Start with the smallest decision the controller needs to make. For example,
+to veto an already scheduled cast, use the existing pending operation.
+
+1. Implement `Automation` in Rust. Give the `Descriptor` a unique stable
+   ID. Declare required facts, optional facts, event interests and whether
+   to run on a timer. Read declared facts with `View::get`. Missing required
+   evidence resets the rule. Define the fallback for each optional reading.
+2. In `decide`, return `None` unless the decision applies. For an existing
+   `pending_recast`, return `Request::CancelRecast` with an inclusive
+   `until_ms` deadline. The registry binds it to that unsent operation.
+   Cancellation takes priority over a simultaneous `Request::Recast`.
+   A request cannot advance the controller's deadline.
+3. Clear transient state in `reset`. Register the rule once with
+   `Registry::register` at worker setup. Connect the player's preference
+   to `set_enabled` and test disabling with a decision pending. Keep keys,
+   producer records and input backends out of the rule.
+4. Use the mock controller traces in `tests/automation.rs` to check expiry,
+   competing requests, stale bindings and cancellation. In
+   `tests/provider_handover.rs`, follow the same fact across priorities,
+   withdrawal and recovery. Assert that changing source creates no event.
+
+The `fishing.departure` rule in `src/automation/departure.rs` illustrates a
+different lifetime. An immediate cast on a FishingStopped event may never
+have a pending timer. `Scope::Fishing` selects the Fishing preference and
+follows one request across menu and focus changes. The worker delivers
+ordered position updates and confirmed casts via `Trigger::Fishing`.
+It drains the measurements available at the cast before confirming a spot
+and checks later measurements before the next timer. A synchronous
+`StopOnDeparture` ends that request in the controller. It cannot queue a
+press. A new player request starts with an empty spot.
+
+### Extending facts or operations
+
+For a new meaning, add a typed fact in `src/game/observations.rs`. Define
+the eligible sources in priority order, minimum confidence, age limit and
+invalidation conditions. Validate the decoded input at the adapter and
+publish in source order with the current player, session, run and timestamp.
+Only rank sources together when they answer the same question. Exercise a
+stale preferred source, a fresh fallback, loss of both and a replacement run.
+
+For a new action, add a named `Request`, define its cancellation and
+conflict rules, and implement it in the controller that owns the operation.
+Test the deadline, session, settings, focus and current binding at dispatch.
+Verify exact output with a fake sink, including no replay after recovery.
+See the [connected test procedure](test-strategy.md#testing-position-aware-fishing).
 
 ## Ordering rules
 

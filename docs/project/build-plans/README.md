@@ -11,13 +11,16 @@ Two documents use the word "plan" and serve different purposes:
 
 ## Active Plans
 
-No build plan is active. A later slice requires owner selection.
+| Plan | Status | Scope |
+| --- | --- | --- |
+| [064](plan-064.md) | Active | S139 position-aware fishing and integration guidance for #349 and #350 under #343 |
 
 The latest completed plan is
 [063](../../archive/build-plans/plan-063.md), covering the optional Fragcap
 subscription and current observations for #346 and #347 under epic #343.
 The owner merged S138 in [PR #355](https://github.com/h8rt3rmin8r/eso-weave/pull/355)
-on 2027-01-01 at `5ca133f`.
+on 2027-01-01 at `5ca133f`. [PR #358](https://github.com/h8rt3rmin8r/eso-weave/pull/358)
+archived that plan at `ccc5d3a`.
 
 Plans 039-047 completed their documentation, release, data-addon, input and
 extension programs. Plan048 completed its four approved figures through S112,

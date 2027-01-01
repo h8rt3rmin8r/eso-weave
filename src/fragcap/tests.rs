@@ -6,6 +6,8 @@ use evidence::{Feed, Receipt};
 use serde_json::{json, Value};
 use wire::tests::{declaration, envelope, event, position, snapshot};
 
+mod fishing;
+
 pub(super) fn local() -> LocalObservations {
     let mut local = LocalObservations::new(1800);
     local.processes(

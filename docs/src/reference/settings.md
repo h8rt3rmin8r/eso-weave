@@ -41,13 +41,18 @@ adaptation adds its scaled allowance to Light Attack and Bash only, with a
 | Arm Timeout (ms) | 8000; 0 through 60000 | Maximum wait for cast confirmation |
 | Reel Delay (ms) | 100; 0 through 60000 | Wait after a detected bite before reeling |
 | Recast Delay (ms) | 3000; 0 through 60000 | Wait after a catch or timeout before recasting |
+| Stop Recasts on Departure | Off | Stop Fishing when fresh [Fragcap](#fragcap) readings confirm that you left the original spot |
 | Detected Interact Binding | Current ESO evidence; read-only | Chord generated for cast, reel, and recast actions; non-valid evidence blocks output |
 
-The former statement that "All four Fishing controls apply live" now narrows to
-the three timing controls because the fourth row is read-only. If a value changes while Fishing is
-requested or active, ESO Weave stops that session without sending another input.
-Start Fishing explicitly after the edit to use the new configuration. Applying
-an unchanged form does not interrupt a session.
+All four Fishing controls apply live. The detected binding is read-only.
+Changing a timing value or **Stop Recasts on Departure** while Fishing is
+requested or active stops that session without sending another input. Start
+Fishing again after the edit. Applying an unchanged form preserves the session.
+
+You can save **Stop Recasts on Departure** even when the feed is off.
+The check needs **Connect to Fragcap** and a current player position at a
+confirmed cast. **Fishing can still recast during position loss.** See
+[how departure works](../features/fishing.md#stop-recasts-on-departure).
 
 ## Addons and Game Readings
 
@@ -114,10 +119,19 @@ schemas, examples, limits, compatibility, and troubleshooting.
 
 ## Fragcap
 
-**Connect to Fragcap** is off by default. On Windows, turn it on to find a
-compatible local ESO feed and reconnect automatically. Either application can
-start first. Start Fragcap separately. You can leave the Local API and MCP
+On Windows, **Connect to Fragcap** lets ESO Weave read your position from a
+compatible local ESO Play feed. This option defaults to off. Standard Fishing
+works without it on Windows and Linux. You can leave the Local API and MCP
 Server off.
+
+1. Open **File > Settings > Fragcap** and turn on **Connect to Fragcap**.
+   You do not need to enter an address or copy a token.
+2. Start an ESO Play feed in Fragcap under the same Windows account.
+   If Fragcap started first, ESO Weave finds the running feed. If ESO
+   Weave started first, it detects the feed when it appears.
+3. Enter the world in ESO with PixelBeacon active. Check **Feed Status**
+   in the same settings section. To use the position for Fishing, also
+   enable [Stop Recasts on Departure](#fishing).
 
 **Feed Status** shows the current connection state.
 
@@ -134,9 +148,12 @@ Server off.
   Linux currently supports standalone use and reports that local discovery
   is unavailable.
 
-Turn the setting off to disconnect immediately. Fragcap and other subscribers
-keep running. PixelBeacon works independently. Connecting adds no new fishing
-action and changes no key bindings.
+If the feed ends, ESO Weave looks for another run automatically. It checks
+each run before accepting new readings. A reconnect cannot replay an old
+cast. Turn **Connect to Fragcap** off to disconnect immediately and stop
+looking. This leaves Fragcap, other viewers and your Fishing request alone.
+For missing readings or connection errors, see
+[Fragcap feed is unavailable](../getting-started/troubleshooting.md#fragcap-feed-is-unavailable).
 
 ## Keybindings
 
@@ -170,7 +187,8 @@ telemetry safety gates.
 | Change | Saved | Current runtime effect |
 | --- | --- | --- |
 | Appearance, stale retention, bindings, weaving, Auto Potion, logging, AddOns override, environment | Yes | Applied to the relevant current application component |
-| Fishing timing | Yes | Applied live; a changed configuration safely turns Fishing off |
+| Fishing timing or Stop Recasts on Departure | Yes | Changing either turns Fishing off immediately |
+| Connect to Fragcap | Yes | Starts or stops automatic discovery and subscription without changing the Fishing request |
 | Detected Interact and Quickslot bindings | No | Read-only current ESO evidence; updates with PixelBeacon observations |
 | Color Tolerance or sample intervals | Yes | Applied live at the next reader-worker iteration |
 | Block Size | Yes | Managed addon redeploy is attempted; Lua uses it at the next natural addon load and the desktop reader at its next start |

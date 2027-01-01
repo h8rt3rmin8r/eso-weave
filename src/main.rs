@@ -367,6 +367,12 @@ fn main() {
                     let installation_changed = game.update_installation(installation.clone());
                     pipeline.local.processes(processes, now);
                     let process_changed = game.update_processes(processes, now);
+                    // Focus recovery can cast synchronously.
+                    pipeline.drain_positions(
+                        &fragcap,
+                        &mut fishing,
+                        origin.elapsed().as_millis() as u64,
+                    );
                     fishing.set_game_environment(active, focused, now, &mut sink);
                     potion.set_game_active(active);
                     potion.set_focused(focused);
@@ -415,7 +421,6 @@ fn main() {
                         );
                     }
                 }
-                fragcap.drain(&mut pipeline.local, origin.elapsed().as_millis() as u64);
                 if game.snapshot().runtime != GameRuntime::Active {
                     continue;
                 }
@@ -448,6 +453,13 @@ fn main() {
                 let mut weave = weave.lock().unwrap();
                 let mut fishing = fishing.lock().unwrap();
                 let mut potion = potion.lock().unwrap();
+                // FishingStopped can recast inside report routing, before tick.
+                pipeline.drain_before_report(
+                    &fragcap,
+                    &mut fishing,
+                    origin.elapsed().as_millis() as u64,
+                    &report,
+                );
                 pipeline.route_report(
                     report,
                     &game,
@@ -461,7 +473,7 @@ fn main() {
                 // Do not grant evidence extra lifetime for time spent sampling
                 // or waiting for the controller locks.
                 let now = origin.elapsed().as_millis() as u64;
-                fragcap.drain(&mut pipeline.local, now);
+                pipeline.drain_positions(&fragcap, &mut fishing, now);
                 pipeline
                     .features
                     .tick(pipeline.local.view(), &mut fishing, now, &mut sink);

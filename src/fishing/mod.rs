@@ -63,6 +63,8 @@ pub enum FishingState {
 pub enum StopReason {
     /// The player turned fishing off.
     UserStop,
+    /// Current self positions confirmed departure from the original spot.
+    LeftFishingSpot,
     /// The arm timeout fired without a cast confirmation.
     NoCastDetected,
     /// The beacon signal was lost while a session was active.
@@ -98,9 +100,11 @@ enum TimerKind {
     RecastArmTimeout,
 }
 
-/// User-configurable fishing timing.
+/// User-configurable fishing preferences.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FishingConfig {
+    /// End the request after confirmed departure when self position is available.
+    pub stop_on_departure: bool,
     /// Maximum wait for FishingStarted after a cast or recast, in milliseconds.
     pub arm_timeout_ms: u32,
     /// Delay after BiteDetected before the reel interact, in milliseconds.
@@ -112,6 +116,7 @@ pub struct FishingConfig {
 impl Default for FishingConfig {
     fn default() -> Self {
         Self {
+            stop_on_departure: false,
             // 8000 ms gives the cast confirmation adequate margin over addon
             // render and interact-registration latency now that the worker polls
             // at the fishing cadence; provisional pending in-game validation.
@@ -144,6 +149,17 @@ impl FishingConfig {
         let raw: RawFishing = serde_json::from_value(value.clone()).unwrap_or_default();
         let defaults = FishingConfig::default();
         FishingConfig {
+            stop_on_departure: match value.get("stop_on_departure") {
+                None => false,
+                Some(serde_json::Value::Bool(enabled)) => *enabled,
+                Some(_) => {
+                    notices.push(Notice {
+                        kind: NoticeKind::InvalidValue,
+                        message: "fishing stop_on_departure must be a boolean, using false".into(),
+                    });
+                    false
+                }
+            },
             arm_timeout_ms: checked(
                 raw.arm_timeout_ms,
                 defaults.arm_timeout_ms,
@@ -168,6 +184,7 @@ impl FishingConfig {
     /// Serializes the fishing configuration to the opaque `fishing` settings value.
     pub fn store(&self) -> serde_json::Value {
         serde_json::json!({
+            "stop_on_departure": self.stop_on_departure,
             "arm_timeout_ms": self.arm_timeout_ms,
             "reel_delay_ms": self.reel_delay_ms,
             "recast_delay_ms": self.recast_delay_ms,
@@ -260,6 +277,9 @@ impl<B: InputBackend> FishingSink for RealFishingSink<B> {
 pub struct FishingController {
     config: FishingConfig,
     config_generation: u64,
+    // A pause can retire a cast without ending the player's request.
+    request_generation: u64,
+    confirmation_after_ms: u64,
     requested_enabled: bool,
     state: FishingState,
     deadline: Option<(u64, TimerKind)>,
@@ -294,6 +314,8 @@ impl FishingController {
         Self {
             config,
             config_generation: 0,
+            request_generation: 0,
+            confirmation_after_ms: 0,
             requested_enabled: false,
             state: FishingState::Disabled,
             deadline: None,
@@ -327,6 +349,31 @@ impl FishingController {
     /// the effective session without silently changing this choice.
     pub fn enabled(&self) -> bool {
         self.requested_enabled
+    }
+
+    pub(crate) fn request_id(&self) -> Option<u64> {
+        self.requested_enabled.then_some(self.request_generation)
+    }
+
+    /// An automatic cast can run directly from a reader edge or focus recovery,
+    /// without a pending timer. End the request itself, including recovery.
+    pub(crate) fn stop_on_departure(&mut self, request: u64) {
+        if self.config.stop_on_departure && self.request_id() == Some(request) {
+            self.requested_enabled = false;
+            self.suspension_recovery_required = false;
+            self.disable(StopReason::LeftFishingSpot);
+        }
+    }
+
+    /// A return to Waiting before a scheduled recast can be a bite timeout.
+    /// Only an admitted cast or an accepted manual recovery can mark a spot.
+    pub(crate) fn awaiting_confirmation(&self, frame_ms: u64) -> bool {
+        frame_ms > self.confirmation_after_ms
+            && (self.state == FishingState::Disabled
+                || matches!(
+                    self.deadline,
+                    Some((_, TimerKind::ArmTimeout | TimerKind::RecastArmTimeout))
+                ))
     }
 
     /// The current observable state.
@@ -377,6 +424,10 @@ impl FishingController {
     /// no-op. Disabling from any active state returns to Disabled and cancels any
     /// pending interact, emitting nothing.
     pub fn set_enabled(&mut self, enabled: bool, now_ms: u64, sink: &mut dyn FishingSink) {
+        if enabled && !self.requested_enabled {
+            self.request_generation = self.request_generation.wrapping_add(1);
+            self.confirmation_after_ms = now_ms;
+        }
         self.requested_enabled = enabled;
         if enabled {
             if self.suspended {
@@ -574,6 +625,7 @@ impl FishingController {
             }
             TimerKind::RecastDue => {
                 if self.send_interact(sink) {
+                    self.confirmation_after_ms = now_ms;
                     tracing::debug!(
                         target: "eso_weave::fishing",
                         "recast interact sent; awaiting cast confirmation for {} ms",
@@ -724,6 +776,7 @@ impl FishingController {
             return;
         }
         if self.send_interact(sink) {
+            self.confirmation_after_ms = now_ms;
             tracing::debug!(
                 target: "eso_weave::fishing",
                 "cast interact sent; armed with a {} ms cast-confirmation window",

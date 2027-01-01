@@ -49,10 +49,17 @@ membership in the `input` group or equivalent udev permissions. Pure Wayland can
 provide evdev and uinput access but cannot supply the X11 focus and capture facts
 that authorize operation, so an XWayland ESO surface is required.
 
-On Windows, the [Fragcap subscriber](../development/architecture.md#fragcap-subscription)
-can read the player's position from a compatible local feed. Weave leaves
-Fragcap running independently. Weaving, Fishing and Auto Potion work without
-the feed on both platforms.
+On Windows, [Connect to Fragcap](../reference/settings.md#fragcap) can
+read the player's position from a compatible local feed. The separate
+[Stop Recasts on Departure](../features/fishing.md#stop-recasts-on-departure)
+option lets Fishing stop when the player leaves the original spot. Both
+options default to off. ESO Weave never starts or stops Fragcap. Weaving,
+standard Fishing and Auto Potion work without the feed on both platforms.
+
+These instructions apply to builds with the corresponding settings.
+Connected tests use a synthetic feed. Check the
+[released build checklist](../features/fishing.md#checking-a-released-build)
+for the versions and live evidence needed to verify an installed combination.
 
 The advertised Linux uinput keys include every supported application mapping,
 including `E` and `F3`. The virtual device also advertises every key reported by

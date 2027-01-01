@@ -259,17 +259,54 @@ menu-gate closure invalidates the authorization epoch for queued and running
 work. Any output already held is released, but no new generated press follows
 the closure.
 
+## Fragcap feed is unavailable
+
+Open **File > Settings > Fragcap** and read **Feed Status**. While the
+position check is unavailable, standard Fishing can still recast. Press
+`F2` or use the Fishing toggle if you want to stop now.
+
+- If the feed is **Off**, enable **Connect to Fragcap** on Windows.
+  Linux supports standalone operation only.
+- If **Waiting** persists, start a compatible ESO Play feed under the
+  same Windows account. Enter the world in ESO and check the
+  [PixelBeacon signal](#pixelbeacon-signal-is-missing-or-lost).
+- **Multiple active Fragcap runs** or **No unique matching ESO process**
+  means ESO Weave cannot identify one game and feed pair. Check that
+  only one ESO session and its matching feed are active. Another viewer
+  of that same feed is fine.
+- For **Incompatible feed** or **Incompatible Fragcap protocol**, check
+  the installed versions of the host and ESO plugin. The host must support
+  stream version 2 with context version 1.
+- **Waiting for live declaration** means the connection lacks evidence
+  that the data is current. Check that the plugin reports live Play,
+  the current ESO process and a usable clock. A recording cannot supply
+  live position.
+- When **Feed busy** appears, ESO Weave retries automatically. If the host
+  has reached its viewer limit, wait for a slot or close an unused viewer
+  you control.
+- For **Feed disconnected**, **Position expired** or **Waiting for health
+  after a gap**, check that Fragcap is still running. Wait for a healthy
+  update and fresh position. You do not need to restart ESO Weave.
+
+If **Live** appears but Fishing still recasts, check **Stop Recasts on
+Departure** under **Fishing**. The first confirmed cast with a fresh
+position marks the spot. After an interruption, a new confirmed cast
+may be needed. Review the [departure criteria](../features/fishing.md#how-eso-weave-recognizes-departure).
+
 ## Fishing returns to Idle
 
-Use the exact suffix:
-
-- **no cast detected**: select bait, face the fishing-hole prompt, and start with
-  `F2` rather than casting manually.
-- **signal lost**: restore the PixelBeacon heartbeat before starting again.
-- **game not active** or **game unfocused**: return to an active, focused ESO
+- For **no cast detected**, select bait, face the fishing-hole prompt and
+  start with `F2`.
+- For **signal lost**, restore the PixelBeacon heartbeat before starting again.
+- **Left fishing spot** means the optional position check confirmed departure.
+  Face a fishing hole and press `F2` or turn Fishing on. Returning or
+  reconnecting alone will not start a cast.
+- **Settings changed** means you edited a timing value or **Stop Recasts
+  on Departure**. Start Fishing again to use the new setting.
+- For **game not active** or **game not focused**, return to an active, focused ESO
   window. With the other safety gates clear, the retained request automatically
   attempts a fresh cast.
-- **player unavailable**, **world unavailable**, or **travel pending**: wait for
+- For **player unavailable**, **world unavailable** or **travel pending**, wait for
   Alive, Active, and Inactive evidence, then make a fresh start as described on
   the [Fishing page](../features/fishing.md#status-meanings).
 

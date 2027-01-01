@@ -141,7 +141,7 @@ pub struct SettingsForm {
     pub weave: WeaveConfig,
     /// Latency adaptation (enabled and k).
     pub latency: LatencyConfig,
-    /// Fishing timings.
+    /// Fishing timings and optional departure detection.
     pub fishing: FishingConfig,
     /// Auto-potion watches and retry interval.
     pub potion: AutoPotionConfig,

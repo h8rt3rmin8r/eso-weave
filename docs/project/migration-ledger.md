@@ -53,6 +53,8 @@ manifest, so changing a count cannot hide an omission or substitution.
   [Plan063](../archive/build-plans/plan-063.md) completed S138 in
   [PR #355](https://github.com/h8rt3rmin8r/eso-weave/pull/355) on 2027-01-01
   at `5ca133f`. Issues #346 and #347 are closed and Done under open epic #343.
+  [PR #358](https://github.com/h8rt3rmin8r/eso-weave/pull/358) archived Plan063.
+  [Plan064](build-plans/plan-064.md) directs S139 for #349 and #350 under #343.
   Independent release verification does not reactivate a completed plan. The
   policy requires the matching plan file and index row for
   every state and rejects simultaneous current and archive copies.

@@ -1,7 +1,8 @@
 //! Built-in Rust features run on the observation worker, never on the input hook.
 //! A feature may advise the controller about an existing operation. It gets no
 //! input backend, raw keys, transport, controller lock or independent scheduler.
-use crate::fishing::{FishingController, FishingSink};
+mod departure;
+use crate::fishing::{FishingConfig, FishingController, FishingSink};
 use crate::game::observations::{
     Kind, Observations, Occurrence, Pulse, Reading, Session, Source, Stamp,
 };
@@ -20,26 +21,43 @@ pub struct Descriptor {
 pub enum Trigger {
     Event(Occurrence),
     Timer,
+    /// Synchronous, cancellation-only observation within one fishing request.
+    Fishing {
+        confirmed_cast: bool,
+    },
 }
 
 #[derive(Clone, Copy)]
 pub enum Request {
     Recast { until_ms: u64 },
     CancelRecast { until_ms: u64 },
+    StopOnDeparture,
 }
 
 impl Request {
-    fn deadline(self) -> u64 {
+    fn valid_at(self, now_ms: u64) -> bool {
         match self {
-            Self::Recast { until_ms } | Self::CancelRecast { until_ms } => until_ms,
+            Self::Recast { until_ms } | Self::CancelRecast { until_ms } => now_ms <= until_ms,
+            Self::StopOnDeparture => false, // Never queue a session decision.
         }
     }
+}
+
+/// Timed operations follow the authorization epoch. A cancellation-only
+/// observer can follow one fishing request across menu and focus changes.
+#[derive(Clone, Copy)]
+pub enum Scope {
+    Operation,
+    Fishing(fn(&FishingConfig) -> bool),
 }
 
 /// A feature owns its typed settings and transient state. The registry owns its
 /// enabled flag and discards outstanding work when the feature is reset.
 pub trait Automation: Send {
     fn descriptor(&self) -> Descriptor;
+    fn scope(&self) -> Scope {
+        Scope::Operation
+    }
     fn decide(&mut self, view: View<'_>, trigger: Trigger) -> Option<Request>;
     fn reset(&mut self);
 }
@@ -69,12 +87,19 @@ struct Pending {
     required: Vec<(Source, u64, u64)>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Lifetime {
+    Operation(Session, FishingAuthorizationEpoch, u64),
+    Fishing(Session, u64),
+}
+
 struct Entry {
     descriptor: Descriptor,
+    scope: Scope,
     enabled: bool,
     feature: Box<dyn Automation>,
     pending: Option<Pending>,
-    active: Option<(Session, FishingAuthorizationEpoch, u64)>,
+    active: Option<Lifetime>,
 }
 
 impl Entry {
@@ -85,6 +110,23 @@ impl Entry {
         }
     }
 
+    fn activate(&mut self, context: Lifetime, view: View<'_>) -> bool {
+        if self.active != Some(context) {
+            self.reset();
+        }
+        if self
+            .descriptor
+            .required
+            .iter()
+            .any(|&k| view.get(k).is_none())
+        {
+            self.reset();
+            return false;
+        }
+        self.active = Some(context);
+        true
+    }
+
     fn evaluate(
         &mut self,
         view: View<'_>,
@@ -92,20 +134,15 @@ impl Entry {
         epoch: FishingAuthorizationEpoch,
         config: u64,
     ) {
-        let context = (view.facts.session(), epoch, config);
-        let required = self.descriptor.required;
-        if self.active != Some(context) {
-            self.reset();
-        }
-        if required.iter().any(|&k| view.get(k).is_none()) {
-            self.reset();
+        let context = Lifetime::Operation(view.facts.session(), epoch, config);
+        if !self.activate(context, view) {
             return;
         }
-        self.active = Some(context);
+        let required = self.descriptor.required;
         let evidence = |k| view.get(k).map(|r| (r.stamp.source, r.stamp.run, r.since));
         if let Some(p) = &self.pending {
             if view.pending_recast != Some(p.operation)
-                || p.request.deadline() < view.now_ms
+                || !p.request.valid_at(view.now_ms)
                 || required
                     .iter()
                     .zip(&p.required)
@@ -117,6 +154,7 @@ impl Entry {
         let interested = match trigger {
             Trigger::Timer => self.descriptor.timer,
             Trigger::Event(e) => self.descriptor.events.contains(&e.pulse),
+            Trigger::Fishing { .. } => false,
         };
         if !interested {
             return;
@@ -127,7 +165,7 @@ impl Entry {
         let Some(operation) = view.pending_recast else {
             return;
         };
-        if request.deadline() < view.now_ms {
+        if !request.valid_at(view.now_ms) {
             return;
         }
         // An ordinary request cannot undo an accepted cancellation this tick.
@@ -155,10 +193,51 @@ pub struct Registry {
 
 impl Registry {
     pub fn new(gates: FishingGates) -> Self {
-        Self {
+        let mut registry = Self {
             gates,
             entries: Vec::new(),
             last_event: None,
+        };
+        registry.register(departure::Departure::default(), true);
+        registry
+    }
+
+    pub(crate) fn observe_fishing(
+        &mut self,
+        facts: &Observations,
+        fishing: &mut FishingController,
+        now_ms: u64,
+        confirmed: bool,
+    ) {
+        // A menu or focus pause retires queued output but does not end the
+        // request. Evaluate cancellation before the controller can cast.
+        for entry in self.entries.iter_mut().filter(|e| e.enabled) {
+            let Scope::Fishing(enabled) = entry.scope else {
+                continue;
+            };
+            let Some(request) = fishing.request_id().filter(|_| enabled(fishing.config())) else {
+                entry.reset();
+                continue;
+            };
+            let context = Lifetime::Fishing(facts.session(), request);
+            let view = View {
+                facts,
+                now_ms,
+                descriptor: entry.descriptor,
+                pending_recast: fishing.pending_recast_id(),
+            };
+            if !entry.activate(context, view) {
+                continue;
+            }
+            if let Some(Request::StopOnDeparture) = entry.feature.decide(
+                view,
+                Trigger::Fishing {
+                    confirmed_cast: confirmed,
+                },
+            ) {
+                fishing.stop_on_departure(request);
+                entry.reset();
+            }
         }
     }
 
@@ -174,6 +253,7 @@ impl Registry {
         }
         self.entries.push(Entry {
             descriptor,
+            scope: feature.scope(),
             enabled,
             feature: Box::new(feature),
             pending: None,
@@ -202,11 +282,15 @@ impl Registry {
             return None;
         }
         let epoch = self.gates.current_epoch();
+        let operations = self
+            .entries
+            .iter_mut()
+            .filter(|e| e.enabled && matches!(e.scope, Scope::Operation));
         if self.gates.is_gated() {
-            self.entries.iter_mut().for_each(Entry::reset);
+            operations.for_each(Entry::reset);
             return None;
         }
-        for entry in self.entries.iter_mut().filter(|e| e.enabled) {
+        for entry in operations {
             let view = View {
                 facts,
                 descriptor: entry.descriptor,
@@ -262,6 +346,9 @@ impl Registry {
                     }
                     Request::Recast { .. } => {
                         fishing.request_recast_if_due(now_ms, sink);
+                    }
+                    Request::StopOnDeparture => {
+                        unreachable!("synchronous cancellations cannot queue")
                     }
                 }
                 return;
