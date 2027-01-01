@@ -1,11 +1,15 @@
 //! Reader-event routing (pure): maps a pixel bus reader event to subsystem calls.
 
 use crate::app::UiIntent;
+use crate::automation::Registry;
 use crate::fishing::{map_event, FishingController, FishingSink};
+use crate::game::observations::{local::LocalObservations, Fact, Kind};
 use crate::game::{GameState, SurfaceObservation};
 use crate::input::{Action, InputEngine};
-use crate::pixelbus::PixelBusEvent;
-use crate::potion::AutoPotionController;
+use crate::pixelbus::{
+    PixelBusEvent, PixelSampleReport, QuickslotState, ResourceSet, UltimateTelemetry,
+};
+use crate::potion::{AutoPotionController, PotionReadings};
 use crate::weave::WeaveEngine;
 
 /// Publishes safety-authoritative reader evidence without taking a controller lock.
@@ -233,6 +237,99 @@ pub fn route_reader_observation(
 ) {
     route_game_observation(event, game, now_ms);
     route_reader_event(event, weave, fishing, potion, input, now_ms, sink);
+}
+
+/// Lives on the existing reader worker. No snapshot or callback crosses the
+/// hook thread, and no UI refresh is needed to advance or expire observations.
+pub struct ReaderPipeline {
+    pub local: LocalObservations,
+    pub features: Registry,
+}
+
+impl ReaderPipeline {
+    pub fn new(heartbeat_timeout_ms: u64, input: &InputEngine) -> Self {
+        Self {
+            local: LocalObservations::new(heartbeat_timeout_ms),
+            features: Registry::new(input.fishing_gates()),
+        }
+    }
+
+    /// Deliver a capture after the pre-lock safety pass. Unchanged gates have
+    /// no change event but are fresh at the fishing edge. Other readings in
+    /// the final snapshot may still be ahead of that edge.
+    #[allow(clippy::too_many_arguments)]
+    pub fn route_report(
+        &mut self,
+        report: PixelSampleReport,
+        game: &GameState,
+        weave: &mut WeaveEngine,
+        fishing: &mut FishingController,
+        potion: &mut AutoPotionController,
+        input: &InputEngine,
+        now_ms: u64,
+        sink: &mut dyn FishingSink,
+    ) {
+        use PixelBusEvent::{BiteDetected, FishingStarted, FishingStopped, Life};
+        let mut events = report.events.into_iter();
+        let mut refreshed = false;
+        while let Some(event) = events.next() {
+            if matches!(event, FishingStarted | BiteDetected | FishingStopped) {
+                if let Some(readings) = &report.readings {
+                    let defer_life = events.as_slice().iter().any(|e| matches!(e, Life(_)));
+                    self.local.refresh_gates(readings, defer_life);
+                    refreshed = true;
+                }
+            }
+            self.route(event, game, weave, fishing, potion, input, now_ms, sink);
+        }
+        if let Some(readings) = report.readings {
+            if refreshed {
+                self.local.refresh_payload(readings);
+            } else {
+                self.local.refresh(readings);
+            }
+        }
+    }
+
+    /// Only decoded events come through here. Synthetic config resets have
+    /// no corresponding in-game occurrence and invalidate evidence directly.
+    #[allow(clippy::too_many_arguments)]
+    pub fn route(
+        &mut self,
+        event: PixelBusEvent,
+        game: &GameState,
+        weave: &mut WeaveEngine,
+        fishing: &mut FishingController,
+        potion: &mut AutoPotionController,
+        input: &InputEngine,
+        now_ms: u64,
+        sink: &mut dyn FishingSink,
+    ) {
+        let pulse = self.local.event(event, now_ms);
+        route_reader_observation(event, game, weave, fishing, potion, input, now_ms, sink);
+        if let Some(pulse) = pulse {
+            self.features
+                .event(pulse, self.local.view(), fishing, now_ms);
+        }
+    }
+
+    pub fn potion_readings(&self, now_ms: u64) -> PotionReadings {
+        let current = |kind| self.local.view().get(kind, now_ms).map(|r| r.value);
+        PotionReadings {
+            resources: match current(Kind::Resources) {
+                Some(Fact::Resources(v)) => v,
+                _ => ResourceSet::new_unknown(),
+            },
+            ultimate: match current(Kind::Ultimate) {
+                Some(Fact::Ultimate(v)) => v,
+                _ => UltimateTelemetry::new_unknown(),
+            },
+            quickslot: match current(Kind::Quickslot) {
+                Some(Fact::Quickslot(v)) => v,
+                _ => QuickslotState::new_unknown(),
+            },
+        }
+    }
 }
 
 #[cfg(test)]

@@ -1,5 +1,17 @@
 <!--
 Sync Impact Report
+- S137 / issue #344 expands Principle V from 5.1.1 to 5.2.0 on 2026-12-31.
+  ADR 0003 permits opt-in local consumption of decoded Fragcap observations
+  under the existing desktop input rules. The decision grants no authority
+  to capture traffic, control the producer or accept external commands.
+- No principles or sections were added or removed. The generic plan, spec
+  and tasks templates and build-autopilot protocol still apply. The canonical
+  architecture and action authorization guides describe the boundary.
+- Issues #346 and #347 own future discovery and stream translation.
+-->
+
+<!--
+Historical Sync Impact Report (5.1.1)
 - S135 / issue #319: 5.1.0 -> 5.1.1 on 2026-10-17. Metadata-only clarification
   of retired verification follow-ups; no principle, authority or gate changes.
 - Modified principles: none. Added sections: none. Removed sections: none.
@@ -132,7 +144,17 @@ Catalog maintenance and native encounter processing have independent persisted o
 
 Legacy addon encounter history remains readable with exact source/identity/loss facts. Consolidation MUST NOT automatically enable or mirror the old addon recorder. Native logging remains the player's game-owned action; automatic processing does not change game logging, serialization or anonymity. Existing authenticated local data reads remain independent of collection eligibility.
 
-All package replacement/removal requires verified exact inventory/ownership, confinement, link/race checks and recovery preserving unrelated data and SavedVariables. One module cannot clear another's state. Additional game ingress or automation authority requires an explicit future decision.
+All package replacement/removal requires verified exact inventory/ownership, confinement, link/race checks and recovery preserving unrelated data and SavedVariables. One module cannot clear another's state.
+
+Under [ADR 0003](../../docs/project/architecture-decisions/0003-fragcap-observations.md),
+the desktop MAY subscribe to decoded local Fragcap ESO observations only after
+player opt-in. It MUST work independently of Fragcap and leave the producer
+and other consumers running on disconnect. Only current evidence for the
+same player and game session may inform built-in automations. A connection,
+historical record or external recommendation cannot authorize input. Weave
+owns all decisions, bindings, timing and synthesis. The owning controller
+MUST recheck required evidence and local gates before output. Additional game
+ingress or automation authority requires an explicit future decision.
 
 ## Platform, Configuration, and Text Hygiene Constraints
 
@@ -198,4 +220,4 @@ Check that MUST pass before implementation, and the `/speckit.analyze` gate
 verifies ongoing compliance. Complexity that violates a principle MUST be
 justified in writing against the principle it strains, or be removed.
 
-**Version**: 5.1.1 | **Ratified**: 2026-07-11 | **Last Amended**: 2026-10-17
+**Version**: 5.2.0 | **Ratified**: 2026-07-11 | **Last Amended**: 2026-12-31

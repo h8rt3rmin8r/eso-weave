@@ -8,6 +8,7 @@
 
 pub mod app;
 mod atomic_file;
+pub mod automation;
 pub mod beacon;
 mod bounded_file;
 pub mod catalog;

@@ -63,6 +63,24 @@ present. Application toggles are `F1`, `F2`, and `F3`, or their rebound keys.
 The table describes current implementation. It does not weaken the rule that
 unavailable evidence cannot authorize generated input.
 
+## Evidence for built-in automations
+
+A built-in rule can ask a controller to perform or cancel a named operation.
+The controller resolves requests for the same operation once. Cancellation
+takes precedence. A discrete request cannot bypass the Weave worker's timing
+for a combat sequence.
+
+Before a delayed press, the owner checks the current session, required facts,
+settings, deadline, bindings and applicable gates. Losing required evidence
+invalidates the work that relies on it. A later recovery cannot revive that
+work. Losing optional evidence leaves an otherwise valid base action intact.
+
+For example, the [planned Fragcap subscription](../development/architecture.md#planned-fragcap-subscription)
+would supply optional position evidence for Fishing. Losing position would
+skip the departure check and preserve the normal recast deadline. Losing
+PixelBeacon's heartbeat still disables Fishing. A reconnect or replayed
+position can never cause an Interact press.
+
 ## Authorization paths
 
 ### Physical skill

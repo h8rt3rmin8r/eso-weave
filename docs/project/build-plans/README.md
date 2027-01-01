@@ -11,7 +11,9 @@ Two documents use the word "plan" and serve different purposes:
 
 ## Active Plans
 
-No build plan is active. A later slice requires owner selection.
+| Plan | Status | Scope |
+| --- | --- | --- |
+| [062](plan-062.md) | Active | S137 shared observations and built-in automations for #344, #345 and #348 under #343 |
 
 The latest completed plan is
 [061](../../archive/build-plans/plan-061.md), covering S135 governance status
@@ -49,3 +51,4 @@ and closed its milestone. #317 documentary closeout merged in owner PR #318
 on 2026-10-17 at f230aa8. Plan061 completed S135/#319 in owner-merged PR #320
 on 2026-10-17 at e354281 and is archived. #321 records documentary closeout
 without introducing another slice.
+The v0.19.2 candidate used S136 in #332.
