@@ -1823,13 +1823,13 @@
     },
     {
       "id": "064",
-      "completion": "In Progress",
-      "lifecycle": "Active",
-      "destination": "docs/project/build-plans/plan-064.md",
+      "completion": "Complete",
+      "lifecycle": "Archived",
+      "destination": "docs/archive/build-plans/plan-064.md",
       "specs": [
         "specs/139-position-aware-fishing"
       ],
-      "evidence": "After merging PR #358 on 2027-01-01 the owner selected S139 for position-aware fishing in issue #349 and integration guidance in issue #350 under epic #343."
+      "evidence": "The owner selected S139 after PR #358 and merged PR #359 on 2027-01-01 at b858a8cd26e063503f7a73a7d21b321516f02e29. The merged tree matches reviewed head 0017e3c8b5acae1e5a30f0397c875baf7b9394aa. Issues #349 and #350 are closed and Done under open epic #343. Installed verification remains in #351."
     }
   ],
   "safetyCrosswalk": [

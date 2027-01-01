@@ -2,7 +2,7 @@
 
 ## Setup
 
-- [x] T001 Record scope in docs/project/build-plans/plan-064.md and the ledgers.
+- [x] T001 Record scope in [Plan064](../../docs/archive/build-plans/plan-064.md) and the ledgers.
 - [x] T002 Verify the requirements and contracts in specs/139-position-aware-fishing/.
 
 ## US1 - Departure
