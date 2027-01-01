@@ -1,6 +1,8 @@
 # S137 - Shared observations and built-in automations
 
-Selected 2026-12-31 on `137-shared-observations` under [Plan062](../../docs/project/build-plans/plan-062.md).
+Selected 2026-12-31 on `137-shared-observations` under [Plan062](../../docs/archive/build-plans/plan-062.md).
+Completed in [PR #352](https://github.com/h8rt3rmin8r/eso-weave/pull/352) on
+2027-01-01 at `ef48116`. See [verification](verification.md) for the delivery evidence.
 Scope follows [architecture](../../docs/src/development/architecture.md) and
 [action authorization](../../docs/src/concepts/action-authorization.md).
 

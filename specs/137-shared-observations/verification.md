@@ -73,3 +73,23 @@ All 19 local service tests then passed, followed by all 1,250 tests across
 58 result groups in the unmodified full locked suite. No tests were ignored,
 filtered or weakened. The earlier local optimized build applies to the initial
 commit. Hosted checks for the correction are tracked on the PR.
+
+## Hosted verification and owner merge on 2027-01-01
+
+The [final PR checks](https://github.com/h8rt3rmin8r/eso-weave/pull/352/checks)
+on `e69ec4837cafa4dc1fbb42af9d13bb6371cc5889` passed all seven required
+checks, documentation validation and CodeQL. Pages deployment was skipped
+on the PR. The replacement platform jobs superseded the canceled attempts.
+
+- [Ubuntu](https://github.com/h8rt3rmin8r/eso-weave/actions/runs/53100764350/job/164433143333)
+  passed 1,260 tests and built the optimized binary with bundled documentation.
+- [Windows](https://github.com/h8rt3rmin8r/eso-weave/actions/runs/53100764350/job/164433143701)
+  passed 1,250 tests and completed the same build. Neither runner ignored any tests.
+- The [correction](https://github.com/h8rt3rmin8r/eso-weave/pull/352#discussion_r5115041987)
+  resolved the only review thread. The automated review covered `237e06e`.
+
+The owner merged [PR #352](https://github.com/h8rt3rmin8r/eso-weave/pull/352)
+at 10:35:02 UTC as `ef48116570ee57d4e23e13bd363f24f2c8be6b05`. Both the
+final head and the squash commit have tree `cb2e383f036c66e79fc746ef2f4f7f3db8aed0b9`.
+The merge closed #344, #345 and #348. These results cover local observations
+and simulated providers. Installed components and live gameplay remain unverified.

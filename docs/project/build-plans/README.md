@@ -11,13 +11,13 @@ Two documents use the word "plan" and serve different purposes:
 
 ## Active Plans
 
-| Plan | Status | Scope |
-| --- | --- | --- |
-| [062](plan-062.md) | Active | S137 shared observations and built-in automations for #344, #345 and #348 under #343 |
+No build plan is active. A later slice requires owner selection.
 
 The latest completed plan is
-[061](../../archive/build-plans/plan-061.md), covering S135 governance status
-cleanup for #319 in owner-merged PR #320 on 2026-10-17 at `e354281`.
+[062](../../archive/build-plans/plan-062.md), covering S137 shared observations
+and built-in automations for #344, #345 and #348 under epic #343. The owner
+merged [PR #352](https://github.com/h8rt3rmin8r/eso-weave/pull/352) on 2027-01-01
+at `ef48116`.
 
 Plans 039-047 completed their documentation, release, data-addon, input and
 extension programs. Plan048 completed its four approved figures through S112,
