@@ -370,6 +370,10 @@ impl<B: InputBackend> WeaveSink for RealSink<B> {
                     if chord.modifiers.contains(modifier.flag())
                         && !physical.contains(modifier.flag())
                     {
+                        if !self.gates.admits(self.active_epoch) {
+                            self.cancel();
+                            return;
+                        }
                         match self.backend.synthesize_modifier(modifier, Transition::Down) {
                             Ok(()) => self.pressed_modifiers.push(modifier),
                             Err(error) => {
@@ -380,6 +384,12 @@ impl<B: InputBackend> WeaveSink for RealSink<B> {
                             }
                         }
                     }
+                }
+                // Generating a modifier crosses the platform boundary. A gate
+                // may have closed since admission, even if it has reopened.
+                if !self.gates.admits(self.active_epoch) {
+                    self.cancel();
+                    return;
                 }
                 let result = self
                     .backend

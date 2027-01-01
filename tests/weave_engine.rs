@@ -139,7 +139,9 @@ impl InputBackend for GateClosingBackend {
         modifier: NativeModifier,
         transition: Transition,
     ) -> Result<(), InputError> {
-        self.inner.synthesize_modifier(modifier, transition)
+        self.inner.synthesize_modifier(modifier, transition)?;
+        self.close_after_first_down(transition);
+        Ok(())
     }
 
     fn run(&self, _engine: Arc<InputEngine>) -> Result<(), InputError> {
@@ -273,6 +275,45 @@ fn native_chord_sink_owns_only_missing_modifiers_in_canonical_order() {
             (chord.primary, Transition::Up),
         ]
     );
+}
+
+#[test]
+fn s137_closure_during_modifier_down_releases_only_the_owned_modifier() {
+    for requested in [
+        ModifierSet::SHIFT,
+        ModifierSet::SHIFT | ModifierSet::COMMAND,
+    ] {
+        let (input, _rx) = InputEngine::new(BindingTable::default(), 4);
+        let input = Arc::new(input);
+        open_input_safety(&input);
+        let inner = MockBackend::new();
+        let native = Arc::clone(&inner.synthesized_native);
+        let modifiers = Arc::clone(&inner.synthesized_modifiers);
+        let backend = GateClosingBackend {
+            inner,
+            input: Arc::clone(&input),
+            closed: AtomicBool::new(false),
+        };
+        let mut sink = RealSink::new(backend, input.weave_gates());
+        let chord = NativeChord {
+            primary: plan().skill.primary,
+            modifiers: requested,
+        };
+        sink.begin_sequence();
+        sink.emit(InputOp::Chord(chord, Transition::Down));
+        input.set_menu_gated(false);
+        sink.wait(0);
+        sink.emit(InputOp::Chord(plan().skill, Transition::Down));
+        assert!(!sink.sequence_emitted());
+        assert!(native.lock().unwrap().is_empty());
+        assert_eq!(
+            *modifiers.lock().unwrap(),
+            [
+                (NativeModifier::Shift, Transition::Down),
+                (NativeModifier::Shift, Transition::Up),
+            ]
+        );
+    }
 }
 
 #[test]

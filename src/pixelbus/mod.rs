@@ -828,6 +828,57 @@ pub enum PixelBusEvent {
     Travel(TravelState),
 }
 
+/// One capture. Route the events in order, including the delayed Alive event
+/// on recovery, before using the final readings to refresh unchanged facts.
+#[derive(Debug, PartialEq, Eq)]
+pub struct PixelSampleReport {
+    /// Existing ordered change notifications, heartbeats and one-time edges.
+    pub events: Vec<PixelBusEvent>,
+    /// Absent without a coherent heartbeat, even during the signal-loss grace period.
+    pub readings: Option<PixelReadings>,
+}
+
+/// Current decodes, independent of the reader's retained change-detection state.
+/// Unavailable and unknown fields cannot renew previous evidence. A fishing
+/// reading describes B1 only. It never substitutes for an ordered fishing edge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PixelReadings {
+    /// Heartbeat-bearing sample number since the last reader reset.
+    pub sample_generation: u64,
+    /// Capture time supplied by the reader worker.
+    pub observed_at_ms: u64,
+    /// Current bindings, with per-action availability.
+    pub native_bindings: NativeBindingSet,
+    /// Current player life state.
+    pub life: LifeState,
+    /// Current world activation state.
+    pub world: WorldState,
+    /// Current roll-dodge state.
+    pub roll_dodge: RollDodgeState,
+    /// Current travel state.
+    pub travel: TravelState,
+    /// An unreadable menu is distinct from observed gameplay.
+    pub menu: Option<MenuSurface>,
+    /// Fishing signal in this capture.
+    pub fishing: FishingSignal,
+    /// Validated server latency in milliseconds.
+    pub latency: Option<u16>,
+    /// Only the current B3 reading, even when the reader remembers an older bar.
+    pub weapon: Option<WeaponBarSignal>,
+    /// Current player combat state.
+    pub combat: CombatSignal,
+    /// On-foot, mounted, sprinting or unknown.
+    pub movement: MovementSignal,
+    /// Current skill and ultimate cooldowns.
+    pub cooldowns: CooldownSet,
+    /// Current quickslot classification and associated facts.
+    pub quickslot: QuickslotState,
+    /// Health, stamina and magicka with separate availability.
+    pub resources: ResourceSet,
+    /// Exact stored Ultimate and slotted costs where available.
+    pub ultimate: UltimateTelemetry,
+}
+
 /// The raw samples taken from one strip read, one field per block.
 ///
 /// `None` means the surface could not be sampled at that point, which is distinct
@@ -2645,6 +2696,22 @@ impl PixelBusReader {
     /// Observes one set of block samples at `now_ms` and returns the resulting
     /// events.
     pub fn observe(&mut self, samples: BlockSamples, now_ms: u64) -> Vec<PixelBusEvent> {
+        self.observe_report(samples, now_ms).events
+    }
+
+    /// Decode one sample and expose valid refreshes even when no value changed.
+    pub fn observe_report(&mut self, samples: BlockSamples, now_ms: u64) -> PixelSampleReport {
+        let mut events = Vec::new();
+        let readings = self.observe_into(samples, now_ms, &mut events);
+        PixelSampleReport { events, readings }
+    }
+
+    fn observe_into(
+        &mut self,
+        samples: BlockSamples,
+        now_ms: u64,
+        events: &mut Vec<PixelBusEvent>,
+    ) -> Option<PixelReadings> {
         let BlockSamples {
             status: b0,
             fishing: b1,
@@ -2677,7 +2744,6 @@ impl PixelBusReader {
             ultimate_back_cost: b28,
             native_bindings: b29_to_b39,
         } = samples;
-        let mut events = Vec::new();
         let tolerance = self.config.tolerance;
         let heartbeat = b0.is_some_and(|c| status_present(c, tolerance));
 
@@ -2811,17 +2877,17 @@ impl PixelBusReader {
                 events.push(PixelBusEvent::MenuGate(menu));
             }
 
-            let signal = b1.map_or(FishingSignal::None, |c| fishing_signal(c, tolerance));
-            if signal != self.fishing {
-                match signal {
+            if fishing_decoded != self.fishing {
+                match fishing_decoded {
                     FishingSignal::Waiting => events.push(PixelBusEvent::FishingStarted),
                     FishingSignal::Bite => events.push(PixelBusEvent::BiteDetected),
                     FishingSignal::None => events.push(PixelBusEvent::FishingStopped),
                 }
-                self.fishing = signal;
+                self.fishing = fishing_decoded;
             }
 
-            if let Some(latency) = b2.and_then(|c| decode_latency(c, tolerance)) {
+            let latency = b2.and_then(|c| decode_latency(c, tolerance));
+            if let Some(latency) = latency {
                 events.push(PixelBusEvent::Latency(latency));
             }
 
@@ -2952,13 +3018,33 @@ impl PixelBusReader {
                 // evidence as a genuinely post-recovery observation.
                 self.fishing = FishingSignal::None;
             }
-        } else if let Some(last) = self.last_heartbeat_ms {
+
+            return Some(PixelReadings {
+                sample_generation: self.sample_generation,
+                observed_at_ms: now_ms,
+                native_bindings,
+                life,
+                world,
+                roll_dodge,
+                travel,
+                menu,
+                fishing: fishing_decoded,
+                latency,
+                weapon,
+                combat,
+                movement,
+                cooldowns,
+                quickslot,
+                resources,
+                ultimate,
+            });
+        }
+        if let Some(last) = self.last_heartbeat_ms {
             if !self.signal_lost && now_ms.saturating_sub(last) > self.config.heartbeat_timeout_ms {
                 events.extend(self.lose_signal());
             }
         }
-
-        events
+        None
     }
 
     /// Samples every configured block point and observes them (the runtime path).
@@ -2979,6 +3065,18 @@ impl PixelBusReader {
         now_ms: u64,
         surface: Option<Size>,
     ) -> Vec<PixelBusEvent> {
+        self.sample_report_with_surface(sampler, now_ms, surface)
+            .events
+    }
+
+    /// Sample the negotiated layout once and report both ordered events and
+    /// readings from the same payload. A layout change precedes its payload.
+    pub fn sample_report_with_surface(
+        &mut self,
+        sampler: &dyn SurfaceSampler,
+        now_ms: u64,
+        surface: Option<Size>,
+    ) -> PixelSampleReport {
         let block_px = self.config.block_px;
         let header_extent = grid_extent(block_px, LAYOUT_HEADER_BLOCKS, LAYOUT_HEADER_BLOCKS);
         let desired = match self.layout {
@@ -3031,8 +3129,8 @@ impl PixelBusReader {
             ) {
                 events.extend(self.lose_signal());
             }
-            events.extend(self.observe(BlockSamples::default(), now_ms));
-            return events;
+            let readings = self.observe_into(BlockSamples::default(), now_ms, &mut events);
+            return PixelSampleReport { events, readings };
         };
         let required = layout.extent(block_px);
         if required.width > prepared.width || required.height > prepared.height {
@@ -3108,7 +3206,7 @@ impl PixelBusReader {
                 [None; NativeAction::COUNT]
             },
         };
-        events.extend(self.observe(samples, now_ms));
-        events
+        let readings = self.observe_into(samples, now_ms, &mut events);
+        PixelSampleReport { events, readings }
     }
 }

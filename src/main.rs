@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use eso_weave::app::routing::ReaderPipeline;
 use eso_weave::app::{
     route_reader_observation, route_reader_safety_gate, ui::EsoWeaveApp, AppModel,
 };
@@ -229,6 +230,7 @@ fn main() {
         thread::spawn(move || {
             let mut reader_config = reader_config;
             let mut reader = PixelBusReader::new(reader_config);
+            let mut pipeline = ReaderPipeline::new(reader_config.heartbeat_timeout_ms, &input);
             let mut sink =
                 RealFishingSink::new(SharedBackend(backend.clone()), input.fishing_gates());
             // Auto-potion synthesizes through its own sink over the same backend,
@@ -269,6 +271,7 @@ fn main() {
                                 route_reader_safety_gate(*event, &input);
                             }
                             let now = origin.elapsed().as_millis() as u64;
+                            pipeline.local.invalidate_beacon();
                             let mut weave = weave.lock().unwrap();
                             let mut fishing = fishing.lock().unwrap();
                             let mut potion = potion.lock().unwrap();
@@ -300,6 +303,7 @@ fn main() {
                 if let Some(event) =
                     reader.synchronize_fishing_config_generation(fishing_config_generation)
                 {
+                    pipeline.local.invalidate_fishing(now);
                     let mut weave = weave.lock().unwrap();
                     let mut fishing = fishing.lock().unwrap();
                     let mut potion = potion.lock().unwrap();
@@ -325,7 +329,7 @@ fn main() {
                     let mut fishing = fishing.lock().unwrap();
                     let mut potion = potion.lock().unwrap();
                     for event in events {
-                        route_reader_observation(
+                        pipeline.route(
                             event,
                             &game,
                             &mut weave,
@@ -358,6 +362,7 @@ fn main() {
                     let mut fishing = fishing.lock().unwrap();
                     let mut potion = potion.lock().unwrap();
                     let installation_changed = game.update_installation(installation.clone());
+                    pipeline.local.processes(processes, now);
                     let process_changed = game.update_processes(processes, now);
                     fishing.set_game_environment(active, focused, now, &mut sink);
                     potion.set_game_active(active);
@@ -428,18 +433,19 @@ fn main() {
                 let Some(active) = sampler.as_ref() else {
                     continue;
                 };
-                let events =
-                    reader.sample_and_observe_with_surface(active.as_ref(), now, measured_surface);
-                // Close or open the independently shared gate before waiting on
-                // a weave that may currently be inside a timed sequence.
-                for event in &events {
+                let now = origin.elapsed().as_millis() as u64;
+                let report =
+                    reader.sample_report_with_surface(active.as_ref(), now, measured_surface);
+                // Close unsafe gates before waiting on a timed sequence.
+                // Reopening stays ordered with the corresponding observations.
+                for event in &report.events {
                     route_reader_safety_gate(*event, &input);
                 }
                 let mut weave = weave.lock().unwrap();
                 let mut fishing = fishing.lock().unwrap();
                 let mut potion = potion.lock().unwrap();
-                for event in events {
-                    route_reader_observation(
+                for event in report.events {
+                    pipeline.route(
                         event,
                         &game,
                         &mut weave,
@@ -450,7 +456,15 @@ fn main() {
                         &mut sink,
                     );
                 }
-                fishing.tick(now, &mut sink);
+                if let Some(readings) = report.readings {
+                    pipeline.local.refresh(readings);
+                }
+                // Do not grant evidence extra lifetime for time spent sampling
+                // or waiting for the controller locks.
+                let now = origin.elapsed().as_millis() as u64;
+                pipeline
+                    .features
+                    .tick(pipeline.local.view(), &mut fishing, now, &mut sink);
                 // Auto-potion rides this same loop: no new thread, no new timer,
                 // and nothing on the input hook thread. The suspend state is
                 // pushed in rather than read inside the rule, so the rule stays a
@@ -459,15 +473,7 @@ fn main() {
                 // The shared gates close synchronously on resume, before the
                 // reader worker can refresh controller-local safety evidence.
                 if !input.is_world_gated() && !input.is_travel_gated() {
-                    let _ = potion.tick(
-                        eso_weave::potion::PotionReadings {
-                            resources: weave.resources(),
-                            ultimate: weave.ultimate(),
-                            quickslot: weave.quickslot(),
-                        },
-                        now,
-                        &mut potion_sink,
-                    );
+                    let _ = potion.tick(pipeline.potion_readings(now), now, &mut potion_sink);
                 }
             }
         });

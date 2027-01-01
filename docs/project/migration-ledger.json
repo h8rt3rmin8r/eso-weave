@@ -1800,6 +1800,16 @@
         "specs/135-governance-status-cleanup"
       ],
       "evidence": "S135 completed issue #319 when the owner merged PR #320 on 2026-10-17 at 09:50:42 UTC as e3542815cfa9afd9df4066a1ecd9d9c765ab6bce. The merged tree exactly matches reviewed delivery head e09bea2ba3b119548fdfc2465e35839b738e564b. All nine final-head checks passed and the single review finding was fixed and resolved. Issue #319 is Closed/Done; main is synchronized and the merged branch is removed. #321 records the separate documentary archive."
+    },
+    {
+      "id": "062",
+      "completion": "In Progress",
+      "lifecycle": "Active",
+      "destination": "docs/project/build-plans/plan-062.md",
+      "specs": [
+        "specs/137-shared-observations"
+      ],
+      "evidence": "The owner selected S137 on 2026-12-31 for issue #344, shared observations in #345 and built-in automations in #348 under epic #343."
     }
   ],
   "safetyCrosswalk": [

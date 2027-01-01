@@ -2,6 +2,7 @@
 
 #[cfg(target_os = "linux")]
 mod linux;
+pub mod observations;
 pub mod steam;
 #[cfg(windows)]
 mod windows;

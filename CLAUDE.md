@@ -5,6 +5,11 @@ Windows 10/11 x64 and Linux x64. The desktop runs outside the game: an input
 engine intercepts and synthesizes keys while the game window is focused, a weave
 engine executes combat action sequences, and an optional fishing module reads a
 pixel-bus signal rendered by the embedded PixelBeacon companion addon. One combined PixelBeacon package contains isolated beacon and automatic Catalog modules. Catalog maintenance is automatic unless independently disabled, pauses during unsuitable game states and preserves the last completed snapshot. Desktop native processing automatically ingests all four normal/verbose and separate/inline v15 profiles with transactional restart checkpoints and a separate persisted optout; both services are dormant without a compatible combined package. S131 completed inline and verbose support in owner-merged PR #299. Catalog and encounter processing run independently of the interface, which has no Catalog Update, Encounter History or Data Details surface. Startup configuration applies to Lua at the next natural load; never force a reload or write live SavedVariables commands. Legacy encounter data remains readable; consolidation never auto-enables the old addon recorder. Raw values stay local and out of public diagnostics.
+S137 accepts decoded local observations under ADR 0003. Feed producers own
+their processes. Weave owns all decisions and generated input. Preserve ordered
+observations, per-fact fallback, early safety closures and controller deadlines.
+The runtime in this slice uses local and PixelBeacon evidence only. Discovery
+and live Fragcap integration have separate issues.
 Canonical shipped behavior and architecture live under `docs/src`; every feature traces
 to an actionable issue and that corpus. Current build plans under
 `docs/project/build-plans/` define ordered work slices, while completed plans
@@ -104,5 +109,5 @@ artifact before the verification issue closes.
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/135-governance-status-cleanup/plan.md
+at specs/137-shared-observations/plan.md
 <!-- SPECKIT END -->

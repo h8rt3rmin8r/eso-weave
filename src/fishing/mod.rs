@@ -263,6 +263,8 @@ pub struct FishingController {
     requested_enabled: bool,
     state: FishingState,
     deadline: Option<(u64, TimerKind)>,
+    // Local operation identity survives menu deferral and never resets on re-enable.
+    recast_generation: Option<u64>,
     stop_reason: Option<StopReason>,
     gated: bool,
     suspended: bool,
@@ -295,6 +297,7 @@ impl FishingController {
             requested_enabled: false,
             state: FishingState::Disabled,
             deadline: None,
+            recast_generation: Some(0),
             stop_reason: None,
             gated: true,
             suspended: false,
@@ -482,14 +485,51 @@ impl FishingController {
                     );
                     sink.arm_authorization();
                     if self.gated {
-                        self.state = FishingState::Recast;
-                        self.deadline = Some((now_ms + GATE_DEFER_MS, TimerKind::RecastDue));
+                        self.schedule_recast(now_ms + GATE_DEFER_MS);
                     } else {
                         self.cast(now_ms, sink);
                     }
                 }
             }
         }
+    }
+
+    fn schedule_recast(&mut self, at_ms: u64) {
+        // On exhaustion, ordinary timer operation continues without reusing an ID.
+        self.recast_generation = self.recast_generation.and_then(|id| id.checked_add(1));
+        self.state = FishingState::Recast;
+        self.deadline = Some((at_ms, TimerKind::RecastDue));
+    }
+
+    /// The pending recast within this controller's lifetime. A recast already
+    /// sent and awaiting confirmation is a different phase with no pending ID.
+    pub fn pending_recast_id(&self) -> Option<u64> {
+        match self.deadline {
+            Some((_, TimerKind::RecastDue)) => self.recast_generation,
+            _ => None,
+        }
+    }
+
+    /// Honor only the pending recast, using its existing deadline, gates and
+    /// armed authorization. Returns true only after the sink admits Interact.
+    pub fn request_recast_if_due(&mut self, now_ms: u64, sink: &mut dyn FishingSink) -> bool {
+        if self.pending_recast_id().is_none() {
+            return false;
+        }
+        self.tick(now_ms, sink);
+        matches!(self.deadline, Some((_, TimerKind::RecastArmTimeout)))
+    }
+
+    /// Cancel only an unsent recast. Recovery cannot start another cast until
+    /// the player enables Fishing again. Saved timing preferences stay intact.
+    pub fn cancel_pending_recast(&mut self) -> bool {
+        if self.pending_recast_id().is_none() {
+            return false;
+        }
+        self.requested_enabled = false;
+        self.suspension_recovery_required = false;
+        self.clear_session();
+        true
     }
 
     /// Fires the pending deadline if it is due at `now_ms`.
@@ -528,12 +568,8 @@ impl FishingController {
                         "reel interact sent; recast in {} ms",
                         self.config.recast_delay_ms
                     );
-                    self.state = FishingState::Recast;
                     sink.arm_authorization();
-                    self.deadline = Some((
-                        now_ms + u64::from(self.config.recast_delay_ms),
-                        TimerKind::RecastDue,
-                    ));
+                    self.schedule_recast(now_ms + u64::from(self.config.recast_delay_ms));
                 }
             }
             TimerKind::RecastDue => {
@@ -707,9 +743,14 @@ impl FishingController {
     /// nothing.
     fn disable(&mut self, reason: StopReason) {
         tracing::debug!(target: "eso_weave::fishing", "fishing disabled: {reason:?}");
+        self.clear_session();
+        self.stop_reason = Some(reason);
+    }
+
+    fn clear_session(&mut self) {
         self.state = FishingState::Disabled;
         self.deadline = None;
-        self.stop_reason = Some(reason);
+        self.stop_reason = None;
     }
 
     fn block_for_safety(&mut self) -> bool {

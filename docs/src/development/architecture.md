@@ -14,6 +14,8 @@ test seams. Platform modules contain operating-system calls.
 | Fishing Controller | Requested fishing state, detector events, deadlines, stop reasons, and Interact output | Pixel capture and hook decisions |
 | Auto Potion Controller | Requested state, ordered eligibility rule, last attempt, and Quickslot output | Resource decoding and potion selection |
 | Pixel Bus Reader | Layout negotiation, one-frame sampling, decoding, change detection, freshness, invalidation, and display description | User feature policy |
+| Shared observations | Current typed facts, source selection, validity and ordered events for the active game session | Decoding, feature settings or physical input |
+| Built-in automations | Feature settings, observation requirements, local state and requests to the owning controller | Source discovery, key generation or independent retry schedules |
 | Beacon Manager | AddOns discovery, ownership classification, embedded install files, managed in-place update and removal, block-size redeploy, and API-version upkeep | ESO runtime loading of the addon |
 | Config and Session State | Separate user settings and derived runtime stores, notices, and serialization | Module-specific validation semantics |
 | Logging | Global capture level, input suppression, bounded ring, and optional monthly file sink | UI presentation |
@@ -31,8 +33,9 @@ test seams. Platform modules contain operating-system calls.
 
 ## Thread model
 
-ESO Weave uses `std::thread`, `Arc<Mutex<...>>`, and `std::sync::mpsc`; it has no
-async runtime.
+The game workers use `std::thread`, `Arc<Mutex<...>>` and `std::sync::mpsc`.
+The optional local API and MCP service runs its own Tokio runtime on a separate
+thread. Its clients cannot submit automation requests.
 
 | Thread | Receives | Owns or calls | Must not do |
 | --- | --- | --- | --- |
@@ -43,7 +46,7 @@ async runtime.
 | API version check | Selected channel, historical cache, bounded history and revision-pinned documentation | Independent client/API evidence and persistent compatibility diagnostics | Delay the first window, guess an API, or expand package support from observations |
 | Documentation worker | Bounded loopback requests after Help > Documentation is chosen | Exact embedded asset lookup and read-only HTTP responses | Read request-derived filesystem paths or access application state |
 
-Five ownership contracts are load-bearing:
+The workers share these ownership rules.
 
 1. The interception callback never sleeps or blocks.
 2. Every timed sequence runs on a worker.
@@ -184,6 +187,37 @@ contains those bytes directly. Debug and test profiles use a small checked
 fixture so ordinary Rust compilation does not require documentation tools. The
 worker accepts only GET and HEAD, rejects ambiguous paths, never consults the
 filesystem, and terminates with the interface owner.
+
+## Shared observations and built-in automations
+
+Decoded PixelBeacon readings and local game observations meet before controller
+routing. A fact answers what is true now. An event describes something that
+happened once. A valid unchanged reading can refresh a fact without firing an
+event. A consumer sees the facts at its event's position in the sample.
+
+Developers rank equivalent sources for each fact. Choose the first fresh,
+valid reading with sufficient confidence for the same player and game session.
+Fall back automatically when it expires. If none qualifies, the fact is
+unknown. A provider change never counts as a game event. Speed and sprint
+mode remain distinct.
+
+A built-in automation declares its settings, required and optional facts,
+triggers and reset behavior. It requests a named operation or cancellation
+from the controller that owns the action. The controller keeps its existing
+timers, retries and [authorization checks](../concepts/action-authorization.md).
+
+### Planned Fragcap subscription
+
+The shared model supports simulated providers today. There is no live Fragcap
+connection or new player toggle in this change. The planned adapter will
+discover an authenticated local ESO feed only after opt-in, reconnect if the
+producer restarts and stop listening on opt-out or shutdown. Either application
+can start first. Weave leaves the producer and other subscribers running.
+
+The adapter will supply decoded observations. Weave will keep its local input
+checks and reject stale or replayed observations. Standalone PixelBeacon use
+continues when the feed is absent. This subscription is separate from the
+[read-only local API and MCP service](../reference/local-api-and-mcp.md).
 
 ## Ordering rules
 

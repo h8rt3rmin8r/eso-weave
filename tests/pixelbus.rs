@@ -811,6 +811,143 @@ fn safe_runtime_samples() -> BlockSamples {
 }
 
 #[test]
+fn unchanged_readings_refresh_without_repeating_edges_or_retaining_invalid_blocks() {
+    let mut reader = reader();
+    let sample = BlockSamples {
+        fishing: Some(WAITING),
+        latency: Some(Rgb::new(100, 0xA5, 155)),
+        weapon: Some(weapon(1, 2, 1)),
+        health: Some(resource(HEALTH_MARKER, 24)),
+        stamina: Some(resource(STAMINA_MARKER, 63)),
+        ..safe_runtime_samples()
+    };
+    let first = reader.observe_report(sample, 10);
+    assert!(first.events.contains(&PixelBusEvent::FishingStarted));
+    let repeat = reader.observe_report(sample, 35);
+    assert_eq!(
+        repeat.events,
+        [PixelBusEvent::Heartbeat, PixelBusEvent::Latency(400)]
+    );
+    let refreshed = repeat.readings.unwrap();
+    assert_eq!(refreshed.sample_generation, 2);
+    assert_eq!(refreshed.observed_at_ms, 35);
+    assert_eq!(refreshed.fishing, FishingSignal::Waiting);
+    assert_eq!(refreshed.menu, Some(MenuSurface::None));
+    assert_eq!(refreshed.resources.health, ResourceLevel::Percent(24));
+    assert_eq!(refreshed.weapon.unwrap().bar, ActiveBar::Front);
+    assert_eq!(refreshed.latency, Some(400));
+
+    // B3 holds the last good value for its change detector. It cannot count as
+    // a new observation when the current sample is corrupt.
+    let corrupt = BlockSamples {
+        weapon: Some(MAGENTA),
+        latency: None,
+        health: Some(MAGENTA),
+        menu: None,
+        ..sample
+    };
+    let invalid = reader.observe_report(corrupt, 45).readings.unwrap();
+    assert_eq!(invalid.weapon, None);
+    assert_eq!(invalid.latency, None);
+    assert_eq!(invalid.menu, None);
+    assert_eq!(invalid.resources.health, ResourceLevel::Unknown);
+    assert_eq!(invalid.resources.stamina, ResourceLevel::Percent(63));
+    let restored = reader.observe_report(sample, 55);
+    assert_eq!(restored.readings.unwrap().weapon, refreshed.weapon);
+    assert!(!restored
+        .events
+        .iter()
+        .any(|e| matches!(e, PixelBusEvent::WeaponBar(_))));
+}
+
+#[test]
+fn reports_do_not_refresh_during_heartbeat_grace_loss_or_reset() {
+    let mut reader = reader();
+    let good = safe_runtime_samples();
+    let missing = BlockSamples {
+        status: None,
+        ..good
+    };
+    reader.observe(good, 0);
+    let grace = reader.observe_report(missing, 40);
+    assert!(grace.events.is_empty());
+    assert_eq!(grace.readings, None);
+    let loss = reader.observe_report(missing, 2500);
+    assert_eq!(loss.events.first(), Some(&PixelBusEvent::SignalLost));
+    assert_eq!(loss.readings, None);
+    assert_eq!(reader.sample_generation(), 1);
+    reader.reset();
+    assert_eq!(reader.observe_report(missing, 2600).readings, None);
+    let restarted = reader.observe_report(good, 2700);
+    assert_eq!(restarted.readings.unwrap().sample_generation, 1);
+    assert!(restarted
+        .events
+        .contains(&PixelBusEvent::Life(LifeState::Alive)));
+}
+
+#[test]
+fn reports_preserve_recovery_order_and_fresh_post_recovery_cast() {
+    let mut reader = reader();
+    reader.observe(
+        BlockSamples {
+            life: Some(life(0x80)),
+            ..safe_runtime_samples()
+        },
+        0,
+    );
+    let waiting = BlockSamples {
+        fishing: Some(WAITING),
+        ..safe_runtime_samples()
+    };
+    let recovery = reader.observe_report(waiting, 10);
+    assert_eq!(
+        recovery.events.last(),
+        Some(&PixelBusEvent::Life(LifeState::Alive))
+    );
+    assert!(recovery.events.contains(&PixelBusEvent::FishingStarted));
+    assert_eq!(recovery.readings.unwrap().fishing, FishingSignal::Waiting);
+    let next = reader.observe_report(waiting, 20);
+    assert_eq!(
+        next.events,
+        [PixelBusEvent::Heartbeat, PixelBusEvent::FishingStarted]
+    );
+    assert_eq!(
+        reader.observe_report(waiting, 30).events,
+        [PixelBusEvent::Heartbeat]
+    );
+}
+
+#[test]
+fn surface_reports_never_refresh_payloads_through_invalid_geometry() {
+    let mut reader = reader();
+    let mut sampler = MockSampler::new();
+    let layout = BusLayout::negotiated(120).unwrap();
+    let block_px = reader.config().block_px;
+    for (index, rgb) in layout_header_colors(120).unwrap().into_iter().enumerate() {
+        let (x, y) = layout.cell_point(block_px, index as u32);
+        sampler.set(x, y, rgb);
+    }
+    let (x, y) = layout.payload_point(block_px, 0);
+    sampler.set(x, y, MAGENTA);
+    let (x, y) = layout.payload_point(block_px, 4);
+    sampler.set(x, y, COMBAT_IN);
+    let first = reader.sample_report_with_surface(&sampler, 0, None);
+    assert!(matches!(
+        first.events.first(),
+        Some(PixelBusEvent::Layout(LayoutState::Ready(_)))
+    ));
+    assert_eq!(first.readings.unwrap().combat, CombatSignal::InCombat);
+    let second = reader.sample_report_with_surface(&sampler, 50, None);
+    assert_eq!(second.events, [PixelBusEvent::Heartbeat]);
+    assert_eq!(second.readings.unwrap().combat, CombatSignal::InCombat);
+    let (x, y) = layout.cell_point(block_px, 1);
+    sampler.set(x, y, Rgb::new(0, 0, 0));
+    let invalid = reader.sample_report_with_surface(&sampler, 100, None);
+    assert_eq!(invalid.readings, None);
+    assert!(invalid.events.contains(&PixelBusEvent::SignalLost));
+}
+
+#[test]
 fn tolerance_update_invalidates_every_cached_safety_observation_before_resampling() {
     let mut reader = PixelBusReader::new(ReaderConfig::default());
     let safe = BlockSamples {

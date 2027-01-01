@@ -344,6 +344,116 @@ fn cast_reel_recast_cycle() {
 }
 
 #[test]
+fn s137_recast_request_honors_the_original_deadline_and_confirmation_timeout() {
+    let mut c = controller();
+    let cfg = *c.config();
+    let mut sink = MockFishingSink::new();
+    c.set_enabled(true, 0, &mut sink);
+    c.on_event(DetectorEvent::FishingStarted, 10, &mut sink);
+    c.on_event(DetectorEvent::BiteDetected, 20, &mut sink);
+    let reel_at = 20 + u64::from(cfg.reel_delay_ms);
+    sink.clear();
+    assert!(!c.request_recast_if_due(reel_at, &mut sink));
+    assert!(!c.cancel_pending_recast());
+    assert!(sink.ops.is_empty());
+    c.tick(reel_at, &mut sink);
+    assert_eq!(sink.ops, press_release(Key::E));
+    sink.clear();
+
+    let id = c.pending_recast_id().unwrap();
+    let due = reel_at + u64::from(cfg.recast_delay_ms);
+    assert!(!c.request_recast_if_due(due - 1, &mut sink));
+    assert_eq!(c.pending_recast_id(), Some(id));
+    assert!(sink.ops.is_empty());
+    assert!(c.request_recast_if_due(due, &mut sink));
+    assert_eq!(c.pending_recast_id(), None);
+    assert!(!c.request_recast_if_due(due, &mut sink));
+    assert!(!c.cancel_pending_recast());
+    c.tick(due, &mut sink);
+    assert_eq!(sink.ops, press_release(Key::E));
+    sink.clear();
+
+    let retry = due + u64::from(cfg.arm_timeout_ms);
+    assert!(!c.request_recast_if_due(retry, &mut sink));
+    assert!(sink.ops.is_empty());
+    c.tick(retry, &mut sink);
+    assert_eq!(sink.ops, press_release(Key::E));
+    assert_eq!(c.state(), FishingState::Armed);
+}
+
+#[test]
+fn s137_recast_identity_survives_menu_deferral_but_not_replacement_or_cancellation() {
+    let mut c = controller();
+    let mut sink = MockFishingSink::new();
+    c.set_enabled(true, 0, &mut sink);
+    c.on_event(DetectorEvent::FishingStarted, 10, &mut sink);
+    c.set_gated(true, 11, &mut sink);
+    c.on_event(DetectorEvent::FishingStopped, 20, &mut sink);
+    sink.clear();
+    let first = c.pending_recast_id().unwrap();
+    assert!(!c.request_recast_if_due(120, &mut sink));
+    assert_eq!(c.pending_recast_id(), Some(first));
+
+    c.on_event(DetectorEvent::FishingStarted, 130, &mut sink);
+    assert_eq!(c.pending_recast_id(), None);
+    c.on_event(DetectorEvent::FishingStopped, 140, &mut sink);
+    let second = c.pending_recast_id().unwrap();
+    assert!(second > first);
+    assert!(c.cancel_pending_recast());
+    assert!(!c.cancel_pending_recast());
+    assert!(!c.enabled());
+    assert_eq!(c.state(), FishingState::Disabled);
+    assert_eq!(c.pending_recast_id(), None);
+    c.set_gated(false, 220, &mut sink);
+    c.set_game_environment(true, false, 230, &mut sink);
+    c.set_game_environment(true, true, 240, &mut sink);
+    c.tick(1000, &mut sink);
+    assert!(sink.ops.is_empty());
+
+    c.set_enabled(true, 1010, &mut sink);
+    c.on_event(DetectorEvent::FishingStarted, 1020, &mut sink);
+    c.set_gated(true, 1030, &mut sink);
+    c.on_event(DetectorEvent::FishingStopped, 1040, &mut sink);
+    assert!(c.pending_recast_id().unwrap() > second);
+    let mut changed = *c.config();
+    changed.recast_delay_ms += 1;
+    c.apply_config(changed);
+    assert_eq!(c.pending_recast_id(), None);
+    assert!(!c.cancel_pending_recast());
+    assert_eq!(c.stop_reason(), Some(StopReason::SettingsChanged));
+}
+
+#[test]
+fn s137_request_cannot_reauthorize_a_recast_after_binding_replacement() {
+    let backend = MockBackend::new();
+    let recorded = backend.synthesized_native.clone();
+    let (input, _rx) = InputEngine::new(BindingTable::default(), 4);
+    input.set_game_active(true);
+    input.set_focused(true);
+    input.set_life_gated(false);
+    input.set_world_gated(false);
+    input.set_travel_gated(false);
+    input.set_menu_gated(false);
+    publish_interact(&input);
+    let mut sink = RealFishingSink::new(backend, input.fishing_gates());
+    let mut c = controller();
+    c.set_enabled(true, 0, &mut sink);
+    c.on_event(DetectorEvent::FishingStarted, 10, &mut sink);
+    c.on_event(DetectorEvent::BiteDetected, 20, &mut sink);
+    let reel_at = 20 + u64::from(c.config().reel_delay_ms);
+    c.tick(reel_at, &mut sink);
+    assert!(c.pending_recast_id().is_some());
+    recorded.lock().unwrap().clear();
+    input.set_native_bindings(NativeBindingSet::new_unavailable());
+    publish_interact(&input);
+    let due = reel_at + u64::from(c.config().recast_delay_ms);
+    assert!(!c.request_recast_if_due(due, &mut sink));
+    assert_eq!(c.stop_reason(), Some(StopReason::InteractUnavailable));
+    c.tick(due + 10000, &mut sink);
+    assert!(recorded.lock().unwrap().is_empty());
+}
+
+#[test]
 fn recast_timeout_returns_to_armed_and_recasts() {
     let cfg = FishingConfig::default();
     let mut c = controller();
