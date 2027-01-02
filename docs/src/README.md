@@ -11,11 +11,11 @@
   </div>
   <div>
     <dt>Applies to</dt>
-    <dd>v0.19.2</dd>
+    <dd>v0.20.0</dd>
   </div>
   <div>
     <dt>Released</dt>
-    <dd><time datetime="2026-11-20">2026-11-20</time></dd>
+    <dd><time datetime="2027-01-02">2027-01-02</time></dd>
   </div>
   <div>
     <dt>Repository</dt>

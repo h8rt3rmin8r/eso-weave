@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2027-01-02
+
 ### Highlights
 
 - On Windows, enable **Connect to Fragcap** to discover a compatible local
