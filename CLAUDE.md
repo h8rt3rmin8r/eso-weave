@@ -111,5 +111,5 @@ artifact before the verification issue closes.
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/139-position-aware-fishing/plan.md
+at specs/140-update-rustls/plan.md
 <!-- SPECKIT END -->
