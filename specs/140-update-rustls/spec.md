@@ -1,7 +1,8 @@
 # S140 - Desktop HTTPS dependency update
 
-Selected 2027-01-01 under [Plan065](../../docs/project/build-plans/plan-065.md)
-and [#363](https://github.com/h8rt3rmin8r/eso-weave/issues/363).
+Selected 2027-01-01 under [Plan065](../../docs/archive/build-plans/plan-065.md)
+and [#363](https://github.com/h8rt3rmin8r/eso-weave/issues/363). The owner
+merged [PR #364](https://github.com/h8rt3rmin8r/eso-weave/pull/364) that day.
 
 ## User scenarios and testing
 

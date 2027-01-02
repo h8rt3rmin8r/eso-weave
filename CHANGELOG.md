@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recovery. The initial distance and duration are provisional pending #351.
 - On 2027-01-01 the owner merged S139 in PR #359. Archived Plan064.
   Installed and live verification remains in #351 under epic #343.
+- On 2027-01-01 the owner merged S140 in PR #364. Archived Plan065
+  after confirming GitHub marked all four outstanding rustls alerts fixed.
 
 ## [0.19.2] - 2026-11-20
 

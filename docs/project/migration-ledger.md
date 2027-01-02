@@ -59,7 +59,10 @@ manifest, so changing a count cannot hide an omission or substitution.
   at `b858a8c`. Issues #349 and #350 are closed and Done. Only #351 remains
   under #343 for release verification.
   [PR #362](https://github.com/h8rt3rmin8r/eso-weave/pull/362) archived Plan064.
-  [Plan065](build-plans/plan-065.md) directs S140 for #363.
+  [Plan065](../archive/build-plans/plan-065.md) completed S140 in
+  [PR #364](https://github.com/h8rt3rmin8r/eso-weave/pull/364) on 2027-01-01
+  at `7b31677`. Issue #363 is closed and Done. All four outstanding
+  dependency alerts were fixed.
   Independent release verification does not reactivate a completed plan. The
   policy requires the matching plan file and index row for
   every state and rejects simultaneous current and archive copies.
