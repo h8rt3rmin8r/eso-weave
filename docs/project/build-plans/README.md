@@ -13,14 +13,13 @@ Two documents use the word "plan" and serve different purposes:
 
 | Plan | Status | Scope |
 | --- | --- | --- |
-| [065](plan-065.md) | Active | S140 desktop HTTPS dependency update for #363 |
+| [066](plan-066.md) | Active | S141 v0.20.0 release candidate for #368 under #367 |
 
 The latest completed plan is
-[064](../../archive/build-plans/plan-064.md), covering position-aware fishing
-and integration guidance for #349 and #350 under epic #343. The owner merged
-S139 in [PR #359](https://github.com/h8rt3rmin8r/eso-weave/pull/359)
-on 2027-01-01 at `b858a8c`. [PR #362](https://github.com/h8rt3rmin8r/eso-weave/pull/362)
-archived that plan at `053f396`. Installed verification remains in #351.
+[065](../../archive/build-plans/plan-065.md), covering the desktop HTTPS
+dependency update for #363. The owner merged S140 in
+[PR #364](https://github.com/h8rt3rmin8r/eso-weave/pull/364)
+on 2027-01-01 at `7b31677`. Fragcap release verification remains in #351.
 
 Plans 039-047 completed their documentation, release, data-addon, input and
 extension programs. Plan048 completed its four approved figures through S112,

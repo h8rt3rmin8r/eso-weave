@@ -22,7 +22,5 @@ consumer checks are independent once the lockfile comparison passes.
 
 - [x] T007 Update `CHANGELOG.md`, run local gates and record results in [verification.md](verification.md) (SC1, SC2).
 
-On the PR for #363, verify both platform builds, dependency review and
-review threads on GitHub (SC1, SC2).
-After the owner merges, check the four default-branch alerts and the
-remaining scope of #329 and #356. Record remote results on #363.
+- [x] T008 Verify both platform builds, dependency review and review threads on PR #364 (SC1, SC2).
+- [x] T009 After owner merge, check the four default-branch alerts, compare #329 and #356 with main and record results on #363.

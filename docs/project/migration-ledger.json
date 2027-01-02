@@ -1833,13 +1833,23 @@
     },
     {
       "id": "065",
-      "completion": "In Progress",
-      "lifecycle": "Active",
-      "destination": "docs/project/build-plans/plan-065.md",
+      "completion": "Complete",
+      "lifecycle": "Archived",
+      "destination": "docs/archive/build-plans/plan-065.md",
       "specs": [
         "specs/140-update-rustls"
       ],
-      "evidence": "After merging PR #362 on 2027-01-01 the owner selected S140 for the desktop HTTPS dependency update in issue #363."
+      "evidence": "The owner merged S140 in PR #364 on 2027-01-01 at 7b316771674e8c08949540dd21885206598226ee. The tree matches reviewed head 85c88c0c6e761077c1e91f74229351e6e726f05b. Issue #363 is closed and Done. GitHub marked all four outstanding rustls alerts fixed."
+    },
+    {
+      "id": "066",
+      "completion": "In Progress",
+      "lifecycle": "Active",
+      "destination": "docs/project/build-plans/plan-066.md",
+      "specs": [
+        "specs/141-v0200-release"
+      ],
+      "evidence": "The owner selected S141 on 2027-01-01 to prepare the v0.20.0 candidate in issue #368 under release coordinator #367."
     }
   ],
   "safetyCrosswalk": [

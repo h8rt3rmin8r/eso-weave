@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2027-01-02
+
+### Highlights
+
+- On Windows, enable **Connect to Fragcap** to discover a compatible local
+  ESO feed automatically. You can check the connection in Settings.
+- Turn on **Stop Recasts on Departure** to end automatic fishing when fresh
+  position readings confirm you've left your fishing spot. If readings stop
+  before confirmation, standard PixelBeacon fishing continues. It also works
+  without Fragcap on Windows and Linux.
+- Timed combat sequences now release the modifier keys they pressed and
+  cancel remaining inputs if the game loses focus.
+- Startup version checks and catalog downloads use an updated HTTPS library
+  with security fixes.
+
 ### Added
 
 - S137 adds shared game observations and developer registration for built-in
@@ -19,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fresh Fragcap position, sustained movement away from the original spot
   ends Fishing. Missing position before confirmation keeps normal PixelBeacon
   timing. The manual covers setup, recovery and developer extensions (#349, #350).
+
+### Changed
+
+- For contributors, the project-local Workflowy skill advanced from 1.0.1
+  through 1.1.0 to 1.3.1 (#335, #336).
 
 ### Fixed
 
@@ -50,6 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recovery. The initial distance and duration are provisional pending #351.
 - On 2027-01-01 the owner merged S139 in PR #359. Archived Plan064.
   Installed and live verification remains in #351 under epic #343.
+- On 2027-01-01 the owner merged S140 in PR #364. Archived Plan065
+  after confirming GitHub marked all four outstanding rustls alerts fixed.
 
 ## [0.19.2] - 2026-11-20
 
