@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Timed combat chords release their generated modifiers and skip the remaining
   presses if authorization changes during the chord (#348).
 
+### Security
+
+- S140 updates `rustls` from 0.23.45 to 0.23.49 for the startup API version
+  check and catalog downloads (#363).
+
 ### Decisions
 
 - 2026-12-31: S137 records ADR 0003 and expands Principle V in constitution
