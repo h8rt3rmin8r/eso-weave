@@ -13,3 +13,14 @@ update to the locked version of `rustls`.
    alert states and assess the remaining overlap with #329 and #356.
 
 Release preparation and Fragcap qualification stay separate.
+
+## Owner merge and follow-up
+
+The owner merged [PR #364](https://github.com/h8rt3rmin8r/eso-weave/pull/364)
+at 2027-01-01T19:37:59-05:00. The tree at `7b31677` matches the reviewed
+head `85c88c0`. Issue #363 closed and moved to Done. Local main was
+synchronized and the merged branch retired.
+
+GitHub reported all four outstanding alerts fixed. The
+[verification record](../../../specs/140-update-rustls/verification.md)
+documents the platform results and the remaining scope of #329 and #356.

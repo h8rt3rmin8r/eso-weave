@@ -39,6 +39,33 @@ issue reference. After correcting the record, all 195 policy tests passed,
 as did spelling, branding, book examples, site build, site policy and five
 browser checks.
 
-The PR and [issue #363](https://github.com/h8rt3rmin8r/eso-weave/issues/363)
-track hosted checks and review. Verify alert disposition after owner merge.
 No installed application or live game session was used.
+
+## Hosted checks and owner merge
+
+[PR #364](https://github.com/h8rt3rmin8r/eso-weave/pull/364) passed all
+seven required checks at `85c88c0`. [Automatic review](https://github.com/h8rt3rmin8r/eso-weave/pull/364#issuecomment-8294373437)
+had no findings. [Ubuntu](https://github.com/h8rt3rmin8r/eso-weave/actions/runs/53221148288/job/164811829844)
+passed 1,321 tests. The [first Windows run](https://github.com/h8rt3rmin8r/eso-weave/actions/runs/53221148288/job/164811829865)
+timed out waiting for a catalog maintenance condition. The
+[unchanged rerun](https://github.com/h8rt3rmin8r/eso-weave/actions/runs/53221148288/job/164814398833)
+passed 1,315 tests. The cause remains unknown. Both platforms built release binaries.
+
+The owner merged at 2027-01-01T19:37:59-05:00. The merge `7b31677`
+and reviewed head share tree `248a48e3ab95ba5d25d6599493b4614e0b02cd4e`.
+[Issue #363](https://github.com/h8rt3rmin8r/eso-weave/issues/363) closed
+and moved to Done. Local main was synchronized and the merged branch retired.
+
+## Dependency follow-up
+
+GitHub recorded Dependabot alerts 2 through 5 as fixed at
+2027-01-01T19:38:08-05:00. The open-alert query returned zero.
+
+- [PR #329](https://github.com/h8rt3rmin8r/eso-weave/pull/329/files) at
+  `5cf212e` targets 0.23.46, superseded by the merged 0.23.49. It also
+  changes the `tempfile` reference to `getrandom` from 0.4.3 to 0.3.4.
+- [PR #356](https://github.com/h8rt3rmin8r/eso-weave/pull/356/files) at
+  `967b436` resolves the same `rustls` version. Its 14 grouped updates
+  remain separate. They include exact `rmcp` and `tokio` pins and a
+  `ureq` update. The `rustls` dependency list changes from `ring` to
+  `aws-lc-rs`. These changes need their own compatibility review.

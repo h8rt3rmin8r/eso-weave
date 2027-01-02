@@ -76,6 +76,7 @@ in [`docs/project/build-plans`](../../project/build-plans/README.md).
 | [062](plan-062.md) | Complete, Archived | [S137](../../../specs/137-shared-observations/spec.md) shared observations and built-in automations for #344, #345 and #348 under #343, merged in [PR #352](https://github.com/h8rt3rmin8r/eso-weave/pull/352) on 2027-01-01 at ef48116 |
 | [063](plan-063.md) | Complete, Archived | [S138](../../../specs/138-fragcap-ingestion/spec.md) optional Fragcap connection and observation ingestion for #346 and #347 under #343, merged in [PR #355](https://github.com/h8rt3rmin8r/eso-weave/pull/355) on 2027-01-01 at 5ca133f |
 | [064](plan-064.md) | Complete, Archived | [S139](../../../specs/139-position-aware-fishing/spec.md) position-aware fishing and guidance for #349 and #350 under #343, merged in [PR #359](https://github.com/h8rt3rmin8r/eso-weave/pull/359) on 2027-01-01 at b858a8c |
+| [065](plan-065.md) | Complete, Archived | [S140](../../../specs/140-update-rustls/spec.md) desktop HTTPS dependency update for #363, merged in [PR #364](https://github.com/h8rt3rmin8r/eso-weave/pull/364) on 2027-01-01 at 7b31677 |
 
 Later corrections do not make an earlier plan active again. The plans remain here
 to preserve chronology, decisions, and traceability to their spec packages.
