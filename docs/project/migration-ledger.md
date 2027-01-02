@@ -63,6 +63,8 @@ manifest, so changing a count cannot hide an omission or substitution.
   [PR #364](https://github.com/h8rt3rmin8r/eso-weave/pull/364) on 2027-01-01
   at `7b31677`. Issue #363 is closed and Done. All four outstanding
   dependency alerts were fixed.
+  [Plan066](build-plans/plan-066.md) directs S141 for the v0.20.0
+  candidate in #368 under release coordinator #367.
   Independent release verification does not reactivate a completed plan. The
   policy requires the matching plan file and index row for
   every state and rejects simultaneous current and archive copies.

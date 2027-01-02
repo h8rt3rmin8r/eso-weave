@@ -11,7 +11,9 @@ Two documents use the word "plan" and serve different purposes:
 
 ## Active Plans
 
-No build plan is active. A later slice requires owner selection.
+| Plan | Status | Scope |
+| --- | --- | --- |
+| [066](plan-066.md) | Active | S141 v0.20.0 release candidate for #368 under #367 |
 
 The latest completed plan is
 [065](../../archive/build-plans/plan-065.md), covering the desktop HTTPS
